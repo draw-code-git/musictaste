@@ -700,14 +700,153 @@
       (shared ? '<p class="mine-label">YOU BOTH LISTEN TO</p><ul class="mine-shared">' + shared + '</ul>' : '') +
       '<p class="mine-line">' + line + '</p>' +
       (m.spotify ? '<p class="mine-blend"><a href="' + esc(m.spotify) + '" target="_blank" rel="noopener">Start a Blend with them \u2192</a></p>' : '') +
+      '<p class="mine-share"><button type="button" id="shareMine">Share this</button>' +
+      '<span class="mine-share-note" id="shareNote"></span></p>' +
       '<p class="mine-foot">Scored against all ' + esc(d.pool) + ' people in the pool just now. ' +
       'It can change as more arrive \u2014 check back.</p>';
     panel.hidden = false;
+    wireShare(d);
   }
 
   function ask(handle, platform) {
     return fetch('api/me?handle=' + encodeURIComponent(handle) + '&platform=' + encodeURIComponent(platform), { cache: 'no-store' })
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); });
+  }
+
+// ------------------------------------------------------- shareable card
+  // Drawn in the browser rather than on the server: no image pipeline to keep
+  // alive, and on a phone the Web Share sheet can hand the PNG straight to
+  // Instagram or X. Falls back to a download plus copied text everywhere else.
+
+  function drawCard(d, cb) {
+    var W = 1080, H = 1350;
+    var c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    var x = c.getContext('2d');
+    var m = d.match;
+
+    var INK = '#16161a', SOFT = '#5c6068', ACCENT = '#e8503a';
+    var SERIF = 'Georgia, "Times New Roman", serif';
+    var SANS = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+
+    x.fillStyle = '#f2f6f9';
+    x.fillRect(0, 0, W, H);
+    // the same wash as the site, roughly
+    var g = x.createRadialGradient(80, 0, 0, 80, 0, 900);
+    g.addColorStop(0, 'rgba(226,232,176,.55)'); g.addColorStop(1, 'rgba(226,232,176,0)');
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    var g2 = x.createRadialGradient(1000, 160, 0, 1000, 160, 820);
+    g2.addColorStop(0, 'rgba(173,208,234,.6)'); g2.addColorStop(1, 'rgba(173,208,234,0)');
+    x.fillStyle = g2; x.fillRect(0, 0, W, H);
+
+    var M = 90;
+    x.textBaseline = 'alphabetic';
+
+    x.font = '600 25px ' + SANS;
+    x.fillStyle = SOFT;
+    x.letterSpacing = '7px';
+    x.fillText('TASTE MATCH', M, 170);
+    x.letterSpacing = '0px';
+
+    // the two handles, wrapped if long
+    x.fillStyle = INK;
+    var h1 = '@' + d.you.handle, h2 = '@' + m.handle;
+    x.font = '72px ' + SERIF;
+    x.fillText(h1.length > 17 ? h1.slice(0, 16) + '\u2026' : h1, M, 300);
+    x.fillStyle = SOFT;
+    x.font = '44px ' + SERIF;
+    x.fillText('\u00d7', M, 384);
+    x.fillStyle = INK;
+    x.font = '72px ' + SERIF;
+    x.fillText(h2.length > 17 ? h2.slice(0, 16) + '\u2026' : h2, M + 62, 384);
+
+    x.fillStyle = ACCENT;
+    x.font = 'bold 230px ' + SANS;
+    var pct = String(m.score);
+    x.fillText(pct, M - 8, 640);
+    var w = x.measureText(pct).width;
+    x.font = 'bold 96px ' + SANS;
+    x.fillText('%', M - 4 + w, 640);
+
+    x.fillStyle = SOFT;
+    x.font = '600 25px ' + SANS;
+    x.letterSpacing = '6px';
+    x.fillText('YOU BOTH LISTEN TO', M, 740);
+    x.letterSpacing = '0px';
+
+    var list = (m.shared || []).slice(0, 4);
+    x.font = '46px ' + SANS;
+    x.fillStyle = INK;
+    for (var i = 0; i < list.length; i++) x.fillText(list[i], M, 822 + i * 66);
+    if (!list.length) {
+      x.fillStyle = SOFT;
+      x.fillText('the same corner of the map', M, 822);
+    }
+
+    var line = (m.sharedSongs && m.sharedSongs.length)
+      ? 'You both have \u201c' + m.sharedSongs[0] + '\u201d in your top songs'
+      : (m.hook ? 'Almost nobody else listed ' + m.hook : '');
+    if (line) {
+      x.fillStyle = SOFT;
+      x.font = '32px ' + SANS;
+      x.fillText(line.length > 54 ? line.slice(0, 53) + '\u2026' : line, M, 1130);
+    }
+
+    x.fillStyle = INK;
+    x.font = '38px ' + SERIF;
+    x.fillText('tastebudss.vercel.app', M, 1230);
+
+    if (c.toBlob) c.toBlob(function (b) { cb(b, c); }, 'image/png');
+    else cb(null, c);
+  }
+
+  function shareText(d) {
+    var m = d.match;
+    return 'my taste twin is @' + m.handle + ' \u2014 ' + m.score + '% match' +
+      ((m.shared && m.shared.length) ? ' (' + m.shared.slice(0, 3).join(', ') + ')' : '') +
+      '\n\nfind yours: https://tastebudss.vercel.app';
+  }
+
+  function wireShare(d) {
+    var btn = document.getElementById('shareMine');
+    var note = document.getElementById('shareNote');
+    if (!btn) return;
+
+    btn.addEventListener('click', function () {
+      btn.disabled = true;
+      var was = btn.textContent;
+      btn.textContent = 'Making it\u2026';
+
+      drawCard(d, function (blob, canvas) {
+        btn.disabled = false;
+        btn.textContent = was;
+        var text = shareText(d);
+
+        // Phones: hand the actual image to whatever they pick.
+        if (blob && navigator.canShare) {
+          var file = new File([blob], 'tastebuds.png', { type: 'image/png' });
+          if (navigator.canShare({ files: [file] })) {
+            navigator.share({ files: [file], text: text }).catch(function () {});
+            return;
+          }
+        }
+
+        // Everywhere else: save the image and put the words on the clipboard.
+        var url = blob ? URL.createObjectURL(blob) : canvas.toDataURL('image/png');
+        var a = document.createElement('a');
+        a.href = url; a.download = 'tastebuds.png';
+        document.body.appendChild(a); a.click(); a.remove();
+        if (blob) setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            note.textContent = 'Saved, and the caption is on your clipboard.';
+          }, function () { note.textContent = 'Saved to your downloads.'; });
+        } else {
+          note.textContent = 'Saved to your downloads.';
+        }
+      });
+    });
   }
 
   window.loadMine = function () {
