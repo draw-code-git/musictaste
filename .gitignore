@@ -19,3 +19,7 @@ cards/
 
 # Full-size artwork kept beside the shrunk copies. Local only.
 covers-originals/
+
+# Generated promo images. Rerun scripts/promo.js to rebuild.
+promo/*.png
+promo/*.svg
