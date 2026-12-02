@@ -16,3 +16,6 @@ cards/
 # Local env
 .env
 .vercel/
+
+# Full-size artwork kept beside the shrunk copies. Local only.
+covers-originals/
