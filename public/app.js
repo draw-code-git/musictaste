@@ -136,7 +136,11 @@
     }
   }
 
-  fetch('covers/manifest.json')
+  // ?v= is deliberate. An earlier header marked the manifest immutable, so
+  // every browser that loaded the site before that was fixed is holding the
+  // old twenty-cover list and will not even ask for a new one. A different URL
+  // is the only way past a cache entry like that. Bump it when covers change.
+  fetch('covers/manifest.json?v=22')
     .then(function (r) { return r.json(); })
     .then(function (d) { paintField(d.covers || []); })
     .catch(function () { /* no covers — the sky still looks fine */ });
