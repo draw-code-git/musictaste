@@ -476,7 +476,6 @@
       spotify_url: fd.get('spotify_url') || '',
       wrapped_url: wrappedUrl,
       artists: artistList,
-      openness: fd.get('openness') || 'platonic',
       consent: !!fd.get('consent')
     };
 
