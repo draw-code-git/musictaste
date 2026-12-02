@@ -268,12 +268,12 @@ html, body {
 .steps p  { margin: 0; font-size: 15px; line-height: 1.6; color: var(--ink-soft); }
 
 .slide-hint {
-  display: flex; align-items: center; gap: 14px;
-  margin-top: 18px; padding-top: 16px;
+  display: flex; align-items: center; gap: 13px;
+  margin-top: 16px; padding-top: 14px;
   border-top: 1px solid var(--line);
 }
 .slide-hint svg { flex: 0 0 auto; border-radius: 10px; box-shadow: 0 4px 14px rgba(18,24,40,.14); }
-.slide-hint-cap { font-size: 13.5px; line-height: 1.5; color: #9aa0a9; }
+.slide-hint-cap { font-size: 13px; line-height: 1.5; color: #9aa0a9; }
 
 .foot {
   position: relative; z-index: 3;
