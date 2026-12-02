@@ -584,6 +584,9 @@
       : 'just dropped my Wrapped into tastebuds — it finds the stranger with your exact taste and introduces you. ' + location.origin;
     share.href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(text);
 
+    var wa = document.getElementById('shareWa');
+    if (wa) wa.href = 'https://wa.me/?text=' + encodeURIComponent(text);
+
     done.hidden = false;
     document.body.style.overflow = 'hidden';
     done.addEventListener('click', function (e) {

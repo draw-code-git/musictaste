@@ -358,6 +358,13 @@ html, body {
 }
 .done-card h2 { font-family: var(--serif); font-weight: 400; font-size: 36px; margin: 0 0 10px; }
 .done-card p  { margin: 0 0 24px; font-size: 15.5px; line-height: 1.6; color: var(--ink-soft); }
+.done-ask {
+  margin: 0 0 18px; font-size: 15px; line-height: 1.6; color: var(--ink-soft);
+}
+.done-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.done-wa { background: #25D366 !important; color: #06351a !important; font-weight: 600; }
+.done-wa:hover { background: #1ebe5b !important; }
+
 .done-share {
   display: inline-block; background: #121317; color: #fff; text-decoration: none;
   padding: 14px 26px; border-radius: 999px; font-size: 15px; font-weight: 500;
