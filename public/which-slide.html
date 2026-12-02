@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which slide? — Tastebuds</title>
+<meta name="description" content="The Spotify Wrapped slide Tastebuds needs: Your Year in Music.">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="styles.css">
+<style>
+  /* Everything here is scoped to .guide so it can't reach the landing page. */
+  .guide { max-width: 580px; margin: 0 auto; padding: 40px 22px 80px; position: relative; z-index: 2; text-align: center; }
+  .guide .back {
+    display: inline-block; font-size: 14.5px; color: var(--ink-soft);
+    text-decoration: none; margin-bottom: 30px;
+  }
+  .guide .back:hover { color: var(--ink); }
+  .guide h1 {
+    font-family: var(--serif); font-weight: 400; letter-spacing: -.01em;
+    font-size: clamp(31px, 5.6vw, 46px); line-height: 1.1; margin: 0 0 16px;
+  }
+  .guide .lede {
+    font-size: 16.5px; line-height: 1.62; color: var(--ink-soft);
+    margin: 0 auto 34px; max-width: 46ch;
+  }
+
+  .guide .shot {
+    position: relative; width: 100%; max-width: 330px; margin: 0 auto;
+    border-radius: 22px; overflow: hidden; box-shadow: var(--shadow-md); background: #111;
+  }
+  .guide .shot img { display: block; width: 100%; height: auto; }
+
+  /* Two markers sit over the screenshot, in percentages so they hold at any width. */
+  .guide .mark {
+    position: absolute; border: 2.5px dashed var(--accent); border-radius: 11px;
+  }
+  .guide .mark.one { left: 19%; top: 10.4%; width: 62%; height: 6%; }
+  .guide .mark.two { left: 34%; top: 84%; width: 32%; height: 6.8%; }
+  .guide .mark b {
+    position: absolute; top: 50%; left: calc(100% + 10px); transform: translateY(-50%);
+    width: 23px; height: 23px; border-radius: 50%;
+    background: var(--accent); color: #fff;
+    font-size: 12.5px; font-weight: 600; font-family: var(--sans);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .guide .shot-cap { font-size: 13.5px; color: var(--ink-soft); margin: 15px 0 0; }
+
+  .guide .guide-steps {
+    list-style: none; padding: 0; margin: 36px 0 0;
+    display: grid; gap: 11px; text-align: left;
+  }
+  .guide .guide-steps li {
+    background: var(--card); border-radius: 15px; padding: 15px 18px;
+    box-shadow: var(--shadow-sm); font-size: 15.5px; line-height: 1.55;
+    display: flex; gap: 13px; align-items: baseline;
+  }
+  .guide .guide-steps i {
+    font-style: normal; font-family: var(--serif); font-size: 18px;
+    color: var(--accent); flex: 0 0 auto; min-width: 13px;
+  }
+  .guide .guide-steps em { font-style: normal; font-weight: 600; color: var(--ink); }
+  .guide .cta { margin: 34px 0 0; font-size: 15.5px; }
+  .guide .cta a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+</style>
+</head>
+<body>
+
+<main class="guide">
+  <a class="back" href="/">← back to tastebuds</a>
+
+  <h1>This is the slide we mean</h1>
+  <p class="lede">
+    The card in your Spotify Wrapped headed “Your Year in Music”, with your top
+    artists, top songs, minutes listened and top genre all on the one screen.
+    That single link is everything we need.
+  </p>
+
+  <div class="shot">
+    <img src="wrapped-slide.jpg" alt="A Spotify Wrapped slide titled Your Year in Music, listing top artists, top songs, minutes listened and top genre, with a Share button underneath." width="620" height="1261">
+    <span class="mark one"><b>1</b></span>
+    <span class="mark two"><b>2</b></span>
+  </div>
+  <p class="shot-cap">That's mine, for what it's worth.</p>
+
+  <ol class="guide-steps">
+    <li><i>1</i><span>Open Spotify → Wrapped and stop on the <em>“Your Year in Music”</em> card. If the card you're looking at has only one stat on it, you've gone too far. Swipe back.</span></li>
+    <li><i>2</i><span>Tap <em>Share</em>, then <em>Copy link</em>. You don't have to post it anywhere, copying is enough.</span></li>
+    <li><i>3</i><span>Paste it on the home page. It looks like <em>spotify.com/wrapped-share/…</em> and it's yours alone.</span></li>
+  </ol>
+
+  <p class="cta"><a href="/">Got it, take me back →</a></p>
+</main>
+
+</body>
+</html>
