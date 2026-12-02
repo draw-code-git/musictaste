@@ -57,6 +57,11 @@
     <a href="https://www.spotify.com/wrapped" target="_blank" rel="noopener">Get your Wrapped ↗</a>
   </p>
 
+  <div class="goal" id="goal" hidden>
+    <div class="goal-track"><div class="goal-fill" id="goalFill"></div></div>
+    <p class="goal-label" id="goalLabel"></p>
+  </div>
+
   <ul class="pills">
     <li><span class="tick" aria-hidden="true">✓</span>100% free</li>
     <li><span class="tick" aria-hidden="true">✓</span>No signup</li>
@@ -140,6 +145,10 @@
     <div class="done-mark" aria-hidden="true">✓</div>
     <h2>You're in.</h2>
     <p id="donePos">We'll DM you when your match is ready.</p>
+    <div class="goal goal-sm" id="goalDone" hidden>
+      <div class="goal-track"><div class="goal-fill" id="goalDoneFill"></div></div>
+      <p class="goal-label" id="goalDoneLabel"></p>
+    </div>
     <a class="done-share" id="shareBtn" target="_blank" rel="noopener">Tell your timeline ↗</a>
   </div>
 </div>
