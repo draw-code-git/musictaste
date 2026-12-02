@@ -543,3 +543,17 @@ html, body {
 }
 .mine-share button:disabled { opacity: .6; cursor: default; }
 .mine-share-note { font-size: 13.5px; color: var(--ink-soft); }
+
+/* A link we could not read. They are still on the page and can fix it now. */
+.done-warn {
+  background: #fff6ed; border: 1px solid #f3d7b8; color: #7a4a12;
+  border-radius: 14px; padding: 14px 16px; margin: 16px 0 0;
+  font-size: 14.5px; line-height: 1.6; text-align: left;
+}
+.done-warn a { color: #7a4a12; font-weight: 600; }
+.done-again { margin: 12px 0 0; }
+.done-again button {
+  border: 0; cursor: pointer; border-radius: 999px;
+  background: var(--ink); color: #fff;
+  font-family: var(--sans); font-size: 15px; font-weight: 500; padding: 11px 20px;
+}

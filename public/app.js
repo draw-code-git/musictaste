@@ -556,7 +556,7 @@
         if (!res.ok) throw new Error(res.d.error || 'Something went wrong.');
         remember(payload.twitter, payload.platform);
         closeSheet();
-        showDone(res.d.count);
+        showDone(res.d.count, res.d);
         refreshCount();
         loadMine();
       })
@@ -570,7 +570,19 @@
       });
   });
 
-  function showDone(count) {
+  // Straight back to the first step, with the box empty and ready.
+  (function () {
+    var b = document.getElementById('doneAgainBtn');
+    if (!b) return;
+    b.addEventListener('click', function () {
+      var done = document.getElementById('done');
+      if (done) { done.hidden = true; document.body.style.overflow = ''; }
+      var input = document.querySelector('.searchbar input');
+      if (input) { input.value = ''; input.focus(); input.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    });
+  })();
+
+  function showDone(count, info) {
     var done = document.getElementById('done');
     var pos = document.getElementById('donePos');
     var share = document.getElementById('shareBtn');
@@ -580,6 +592,28 @@
         ? 'You’re #' + count + ' in the pool. Matches are going out — watch your DMs.'
         : 'You’re #' + count + ' in the pool.';
       paintGoal(count, DONE_GOAL);
+    }
+
+    // The server already tried to read their link. If it couldn't, say so now,
+    // while they still have Spotify open — not silently, which leaves them
+    // believing they're in when they can never be matched.
+    var warn = document.getElementById('doneWarn');
+    if (warn) {
+      if (info && info.needsBetterLink) {
+        warn.innerHTML =
+          '<strong>We couldn\u2019t read that link.</strong> It opens a Wrapped card, but not ' +
+          'the one with your artists on it. Open Wrapped, swipe to ' +
+          '<a href="which-slide.html" target="_blank" rel="noopener">\u201cYour Year in Music\u201d</a> ' +
+          '\u2014 the card with top artists, top songs, minutes and genre all on it \u2014 then Share, ' +
+          'Copy link, and paste it again here. Takes ten seconds and you\u2019ll be matched properly.';
+        warn.hidden = false;
+        var again = document.getElementById('doneAgain');
+        if (again) again.hidden = false;
+      } else {
+        warn.hidden = true;
+        var a2 = document.getElementById('doneAgain');
+        if (a2) a2.hidden = true;
+      }
     }
     var text = count && count < GOAL
       ? 'just dropped my Wrapped into tastebuds — it finds the stranger with your exact taste. ' +
