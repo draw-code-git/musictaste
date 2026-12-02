@@ -721,23 +721,30 @@
   // Anyone who signed up before this existed has nothing in their browser, and
   // a link in a DM should be able to carry the answer straight to them.
   var line = document.getElementById('alreadyLine');
-  var form = document.getElementById('lookup');
-  var errEl = document.getElementById('lookupErr');
   var openLink = document.getElementById('lookupOpen');
+  var forms = Array.prototype.slice.call(document.querySelectorAll('[data-lookup]'));
 
   function hideLookup() {
-    if (form) form.hidden = true;
+    forms.forEach(function (f) { if (f.id === 'lookup') f.hidden = true; });
     if (line) line.hidden = true;
   }
 
-  if (openLink && form) {
+  if (openLink) {
     openLink.addEventListener('click', function (e) {
       e.preventDefault();
-      form.hidden = false;
+      var hero = document.getElementById('lookup');
+      if (!hero) return;
+      hero.hidden = false;
       if (line) line.hidden = true;
-      var input = form.querySelector('input[name=handle]');
+      var input = hero.querySelector('input[name=handle]');
       if (input) input.focus();
     });
+  }
+
+  forms.forEach(function (form) {
+    var errEl = form.querySelector('.lookup-err');
+    var btn = form.querySelector('button');
+    var label = btn ? btn.textContent : 'Find it';
 
     form.addEventListener('submit', function (e) {
       e.preventDefault();
@@ -745,17 +752,16 @@
       var handle = String(fd.get('handle') || '').trim().replace(/^@+/, '').toLowerCase();
       var platform = fd.get('platform') === 'instagram' ? 'instagram' : 'x';
       if (!handle) return;
-      var btn = form.querySelector('button');
       errEl.hidden = true;
       btn.disabled = true;
-      btn.textContent = 'Looking…';
+      btn.textContent = 'Looking\u2026';
 
       ask(handle, platform)
         .then(function (res) {
           btn.disabled = false;
-          btn.textContent = 'Find it';
+          btn.textContent = label;
           if (!res.ok || !res.d || res.d.found === false) {
-            errEl.textContent = "We don't have that handle. Check the spelling, or the other site?";
+            errEl.textContent = "We don't have that handle. Check the spelling, or try the other site?";
             errEl.hidden = false;
             return;
           }
@@ -767,12 +773,12 @@
         })
         .catch(function () {
           btn.disabled = false;
-          btn.textContent = 'Find it';
+          btn.textContent = label;
           errEl.textContent = 'Could not reach the server. Try again?';
           errEl.hidden = false;
         });
     });
-  }
+  });
 
   // ?me=handle&platform=instagram — so a DM can link someone straight to theirs.
   var params = new URLSearchParams(location.search);

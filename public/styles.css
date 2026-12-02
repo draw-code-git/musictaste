@@ -501,3 +501,34 @@ html, body {
 }
 .lookup button:disabled { opacity: .55; cursor: default; }
 .lookup-err { margin: 9px 0 0; font-size: 14px; color: #a32a1c; }
+
+/* ------------------------------------------------ "already entered" section
+   The hero link is easy to miss, and most traffic now is people coming back. */
+
+.back-wrap { position: relative; z-index: 3; padding: 0 22px 70px; }
+.back-in {
+  max-width: 560px; margin: 0 auto; text-align: center;
+  background: var(--card); border-radius: 24px;
+  padding: 38px 30px 32px; box-shadow: var(--shadow-sm);
+}
+.back-title {
+  font-family: var(--serif); font-weight: 400; font-size: clamp(28px, 5vw, 36px);
+  margin: 0 0 12px;
+}
+.back-sub {
+  margin: 0 auto 22px; max-width: 42ch;
+  font-size: 15.5px; line-height: 1.6; color: var(--ink-soft);
+}
+.back-in .lookup { margin-top: 0; }
+.back-in .lookup-row { box-shadow: none; border: 1px solid #e3e8ee; }
+.back-foot { margin: 18px 0 0; font-size: 13.5px; color: var(--ink-soft); }
+
+/* "See my match" is a wide button, and inside the card on a phone it leaves
+   the handle field too narrow to read what you typed. Stack it instead. */
+@media (max-width: 560px) {
+  .back-in .lookup-row {
+    flex-wrap: wrap; border-radius: 20px; padding: 10px 12px;
+  }
+  .back-in .lookup-row input { flex: 1 1 110px; font-size: 16px; }
+  .back-in .lookup-row button { flex: 1 0 100%; margin-top: 9px; padding: 12px 17px; }
+}

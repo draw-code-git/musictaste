@@ -61,7 +61,7 @@
     Already in? <a href="#" id="lookupOpen">See your match →</a>
   </p>
 
-  <form class="lookup" id="lookup" hidden autocomplete="off">
+  <form class="lookup" id="lookup" data-lookup hidden autocomplete="off">
     <div class="lookup-row">
       <select name="platform" aria-label="Where you signed up">
         <option value="x">X</option>
@@ -71,7 +71,7 @@
              autocapitalize="off" autocorrect="off" spellcheck="false" required>
       <button type="submit">Find it</button>
     </div>
-    <p class="lookup-err" id="lookupErr" hidden></p>
+    <p class="lookup-err" hidden></p>
   </form>
 
   <div class="goal" id="goal" hidden>
@@ -147,6 +147,30 @@
       <p>At 30 we hand over the handle of the stranger closest to your taste — only for people who agreed to share it. Start a Blend and Spotify scores you.</p>
     </li>
   </ol>
+</section>
+
+
+<section class="back-wrap">
+  <div class="back-in">
+    <h2 class="back-title">Already entered?</h2>
+    <p class="back-sub">
+      No need to paste your Wrapped again. Give us the handle you signed up with
+      and we'll pull up whoever is closest to you right now.
+    </p>
+    <form class="lookup" id="lookup2" data-lookup autocomplete="off">
+      <div class="lookup-row">
+        <select name="platform" aria-label="Where you signed up">
+          <option value="x">X</option>
+          <option value="instagram">Instagram</option>
+        </select>
+        <input name="handle" type="text" placeholder="your handle" aria-label="Your handle"
+               autocapitalize="off" autocorrect="off" spellcheck="false" required>
+        <button type="submit">See my match</button>
+      </div>
+      <p class="lookup-err" hidden></p>
+    </form>
+    <p class="back-foot">It is worked out fresh every time, so it changes as more people join.</p>
+  </div>
 </section>
 
 <footer class="foot">
