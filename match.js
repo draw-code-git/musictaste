@@ -267,12 +267,14 @@ function hook(a, b) {
     const songs = sharedSongs(p, top.other);
     dms.push(
       `── to @${p.twitter} (${p.name}) ──\n` +
-        `your taste twin is @${top.other.twitter}. ${pct(top.s)}% match.\n` +
+        `your taste twin is @${top.other.twitter}  (x.com/${top.other.twitter})\n` +
+        `${pct(top.s)}% match.\n` +
         (shared.length
           ? `you both have ${shared.slice(0, 3).join(', ')} in your top five${h ? ` — and barely anyone else in the pool put ${h} down.` : '.'}\n`
           : `no artists in common, but your genres line up almost exactly. trust the process.\n`) +
         (songs.length ? `you even share a top song: ${songs[0]}.\n` : '') +
-        `start a Blend with them${top.other.spotify_url ? ` → ${top.other.spotify_url}` : ''} and Spotify will tell you how close you really are.\n`
+        `start a Blend with them${top.other.spotify_url ? ` → ${top.other.spotify_url}` : ''} and Spotify will tell you how close you really are.\n` +
+        `\n@${top.other.twitter}\n`
     );
   }
   fs.writeFileSync(path.join(__dirname, 'dms.txt'), dms.join('\n'));

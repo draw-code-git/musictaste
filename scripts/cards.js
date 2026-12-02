@@ -19,6 +19,7 @@ const ROOT = path.join(__dirname, '..');
 const FEED = path.join(ROOT, 'matches.json');
 const OUT = path.join(ROOT, 'cards');
 const KEEP_SVG = process.argv.includes('--svg');
+const NO_HTML = process.argv.includes('--no-html');
 const SIZE = 1080;
 
 if (!fs.existsSync(FEED)) {
@@ -100,12 +101,61 @@ function card(m) {
 </svg>`;
 }
 
+// An HTML twin of each card. Text in a PNG can't be selected, so this is the
+// version where the handle is real text and a tappable link — open it, copy the
+// handle, or click straight through to their profile.
+function htmlCard(m) {
+  const p = palette(m.score);
+  const shared = (m.shared || []).slice(0, 4);
+  const song = (m.sharedSongs || [])[0];
+  const line = song
+    ? 'you both have &#8220;' + esc(song) + '&#8221; in your top songs'
+    : m.hook ? 'almost nobody else listed ' + esc(m.hook) : 'start a Blend and see for yourself';
+
+  return [
+'<!DOCTYPE html>',
+'<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
+'<title>@' + esc(m.you.handle) + ' x @' + esc(m.them.handle) + ' - ' + m.score + '%</title>',
+'<style>',
+'  body { margin:0; min-height:100vh; display:grid; place-items:center;',
+'         background:#14161a; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }',
+'  .card { width:min(540px,92vw); aspect-ratio:1; border-radius:26px; padding:54px 46px;',
+'          box-sizing:border-box; color:#fff; display:flex; flex-direction:column;',
+'          background:linear-gradient(135deg, ' + p.a + ', ' + p.b + '); }',
+'  .kicker { font-size:14px; letter-spacing:4px; opacity:.75; margin-bottom:26px; }',
+'  .who { font-family:Georgia,serif; font-size:clamp(26px,5vw,40px); line-height:1.15; }',
+'  .who a { color:#fff; text-decoration:none; border-bottom:2px solid rgba(255,255,255,.35); }',
+'  .x { opacity:.6; margin:0 6px; }',
+'  .score { font-size:clamp(64px,13vw,104px); font-weight:800; margin:18px 0 4px; line-height:1; }',
+'  .score span { font-size:.45em; }',
+'  .lbl { font-size:13px; letter-spacing:3px; opacity:.75; margin-bottom:10px; }',
+'  ul { list-style:none; padding:0; margin:0; font-size:clamp(16px,3vw,21px); line-height:1.65; }',
+'  .foot { margin-top:auto; font-size:15px; opacity:.9; }',
+'  .brand { font-family:Georgia,serif; opacity:.55; margin-top:8px; }',
+'  .copy { -webkit-user-select:all; user-select:all; }',
+'</style>',
+'<div class="card">',
+'  <div class="kicker">TASTE MATCH</div>',
+'  <div class="who">',
+'    <a class="copy" href="https://x.com/' + esc(m.you.handle) + '">@' + esc(m.you.handle) + '</a>',
+'    <span class="x">&times;</span>',
+'    <a class="copy" href="https://x.com/' + esc(m.them.handle) + '">@' + esc(m.them.handle) + '</a>',
+'  </div>',
+'  <div class="score">' + m.score + '<span>%</span></div>',
+'  <div class="lbl">' + (shared.length ? 'YOU BOTH LISTEN TO' : 'SAME CORNER OF THE MAP') + '</div>',
+'  <ul>' + shared.map(function (a) { return '<li>' + esc(a) + '</li>'; }).join('') + '</ul>',
+'  <div class="foot">' + line + '<div class="brand">tastebuds</div></div>',
+'</div>'
+  ].join('\n');
+}
+
 (async () => {
   let png = 0;
   for (const m of matches) {
     const svg = card(m);
     const base = path.join(OUT, '@' + m.you.handle);
     if (KEEP_SVG || !sharp) fs.writeFileSync(base + '.svg', svg);
+    if (!NO_HTML) fs.writeFileSync(base + '.html', htmlCard(m));
     if (sharp) {
       await sharp(Buffer.from(svg)).png({ compressionLevel: 9 }).toFile(base + '.png');
       png++;
@@ -116,4 +166,5 @@ function card(m) {
       ? `✓ ${png} card(s) → cards/@handle.png`
       : `✓ ${matches.length} card(s) → cards/@handle.svg  (install sharp for PNGs)`
   );
+  if (!NO_HTML) console.log(`✓ ${matches.length} copyable card(s) → cards/@handle.html  (handles selectable + linked)`);
 })().catch((e) => { console.error(e.message); process.exit(1); });
