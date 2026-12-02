@@ -15,7 +15,7 @@ const express = require('express');
 const path = require('path');
 
 const { getDb, USE_PG, DB_PATH } = require('./lib/db');
-const { me, stats, submit, exportCsv, resolveAll } = require('./lib/handlers');
+const { me, stats, submit, exportCsv, resolveAll, growth } = require('./lib/handlers');
 
 const PORT = process.env.PORT || 3000;
 const ADMIN_KEY = process.env.ADMIN_KEY || 'change-me';
@@ -43,6 +43,12 @@ app.post('/api/submit', async (req, res) => {
 
 app.get('/api/resolve', async (req, res) => {
   const r = await resolveAll(req.query.key, req.query.n, req.ip);
+  res.set('Cache-Control', 'no-store');
+  res.status(r.status).json(r.json);
+});
+
+app.get('/api/growth', async (req, res) => {
+  const r = await growth(req.query);
   res.set('Cache-Control', 'no-store');
   res.status(r.status).json(r.json);
 });

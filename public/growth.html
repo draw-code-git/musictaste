@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tastebuds — growth</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="styles.css">
+<style>
+  .g { max-width: 860px; margin: 0 auto; padding: 40px 20px 80px; position: relative; z-index: 3; }
+  .g h1 { font-family: var(--serif); font-weight: 400; font-size: clamp(30px, 5vw, 42px); margin: 0 0 6px; }
+  .g .sub { color: var(--ink-soft); font-size: 15px; margin: 0 0 26px; }
+  .nums { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 22px; }
+  .num { background: var(--card); border-radius: 16px; box-shadow: var(--shadow-sm); padding: 14px 18px; flex: 1 1 140px; }
+  .num b { display: block; font-family: var(--serif); font-weight: 400; font-size: 34px; line-height: 1.1; }
+  .num span { font-size: 12px; letter-spacing: 1.4px; color: var(--ink-soft); font-weight: 600; }
+  .chart { background: var(--card); border-radius: 20px; box-shadow: var(--shadow-md); padding: 18px 16px 10px; margin-bottom: 14px; }
+  .chart h2 { font-size: 12px; letter-spacing: 1.6px; color: var(--ink-soft); margin: 4px 6px 12px; font-weight: 600; }
+  canvas { width: 100%; height: auto; display: block; }
+  .controls { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--ink-soft); margin-bottom: 18px; }
+  .controls select { font-family: var(--sans); font-size: 14px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: #fff; }
+  .back { font-size: 14.5px; color: var(--ink-soft); text-decoration: none; }
+</style>
+</head>
+<body>
+<main class="g">
+  <a class="back" href="/">← back</a>
+  <h1>Growth</h1>
+  <p class="sub" id="sub">Loading…</p>
+
+  <div class="nums" id="nums"></div>
+
+  <div class="controls">
+    <label for="bucket">Bucket</label>
+    <select id="bucket">
+      <option value="5">5 min</option>
+      <option value="15" selected>15 min</option>
+      <option value="30">30 min</option>
+      <option value="60">1 hour</option>
+    </select>
+    <span id="status"></span>
+  </div>
+
+  <div class="chart">
+    <h2>TOTAL PEOPLE</h2>
+    <canvas id="cum" width="1600" height="620"></canvas>
+  </div>
+  <div class="chart">
+    <h2>SIGNUPS PER BUCKET</h2>
+    <canvas id="rate" width="1600" height="420"></canvas>
+  </div>
+</main>
+
+<script>
+(function () {
+  var INK = '#16161a', SOFT = '#5c6068', ACCENT = '#e8503a', LINE = 'rgba(20,24,32,.12)';
+  var SANS = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+
+  function hhmm(iso) {
+    var d = new Date(iso);
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+
+  function axes(x, w, h, pad) {
+    x.strokeStyle = LINE; x.lineWidth = 2;
+    x.beginPath(); x.moveTo(pad.l, h - pad.b); x.lineTo(w - pad.r, h - pad.b); x.stroke();
+  }
+
+  function drawCum(c, pts) {
+    var x = c.getContext('2d'), w = c.width, h = c.height;
+    var pad = { l: 92, r: 30, t: 26, b: 56 };
+    x.clearRect(0, 0, w, h);
+    if (pts.length < 2) return;
+    var max = pts[pts.length - 1].total || 1;
+    var sx = (w - pad.l - pad.r) / (pts.length - 1);
+    var sy = (h - pad.t - pad.b) / max;
+
+    // horizontal guides
+    x.font = '22px ' + SANS; x.fillStyle = SOFT; x.textAlign = 'right';
+    for (var g = 0; g <= 4; g++) {
+      var v = Math.round(max * g / 4), yy = h - pad.b - v * sy;
+      x.strokeStyle = LINE; x.lineWidth = 1;
+      x.beginPath(); x.moveTo(pad.l, yy); x.lineTo(w - pad.r, yy); x.stroke();
+      x.fillText(String(v), pad.l - 14, yy + 8);
+    }
+
+    x.beginPath();
+    pts.forEach(function (p, i) {
+      var px = pad.l + i * sx, py = h - pad.b - p.total * sy;
+      i ? x.lineTo(px, py) : x.moveTo(px, py);
+    });
+    x.strokeStyle = ACCENT; x.lineWidth = 5; x.lineJoin = 'round'; x.stroke();
+
+    x.lineTo(pad.l + (pts.length - 1) * sx, h - pad.b);
+    x.lineTo(pad.l, h - pad.b);
+    x.closePath();
+    x.fillStyle = 'rgba(232,80,58,.10)'; x.fill();
+
+    axes(x, w, h, pad);
+    x.textAlign = 'center'; x.fillStyle = SOFT;
+    var step = Math.max(1, Math.ceil(pts.length / 7));
+    for (var i2 = 0; i2 < pts.length; i2 += step) {
+      x.fillText(hhmm(pts[i2].t), pad.l + i2 * sx, h - pad.b + 34);
+    }
+  }
+
+  function drawRate(c, pts) {
+    var x = c.getContext('2d'), w = c.width, h = c.height;
+    var pad = { l: 92, r: 30, t: 20, b: 56 };
+    x.clearRect(0, 0, w, h);
+    if (!pts.length) return;
+    var max = Math.max.apply(null, pts.map(function (p) { return p.n; })) || 1;
+    var bw = (w - pad.l - pad.r) / pts.length;
+    var sy = (h - pad.t - pad.b) / max;
+
+    x.font = '22px ' + SANS; x.fillStyle = SOFT; x.textAlign = 'right';
+    [0, max].forEach(function (v) {
+      var yy = h - pad.b - v * sy;
+      x.strokeStyle = LINE; x.lineWidth = 1;
+      x.beginPath(); x.moveTo(pad.l, yy); x.lineTo(w - pad.r, yy); x.stroke();
+      x.fillText(String(v), pad.l - 14, yy + 8);
+    });
+
+    pts.forEach(function (p, i) {
+      var bh = p.n * sy;
+      x.fillStyle = p.n === max ? ACCENT : 'rgba(22,22,26,.55)';
+      x.fillRect(pad.l + i * bw + 2, h - pad.b - bh, Math.max(2, bw - 4), bh);
+    });
+    axes(x, w, h, pad);
+  }
+
+  function load() {
+    var bucket = document.getElementById('bucket').value;
+    document.getElementById('status').textContent = 'refreshing…';
+    fetch('api/growth?bucket=' + bucket, { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        document.getElementById('status').textContent = '';
+        var pts = d.points || [];
+        document.getElementById('sub').textContent =
+          'Since ' + (d.first ? hhmm(d.first) : '—') + ', in ' + d.bucketMinutes + '-minute buckets.';
+
+        var per = d.count && pts.length ? (d.count / pts.length).toFixed(1) : '0';
+        document.getElementById('nums').innerHTML =
+          card(d.count, 'TOTAL') +
+          card(d.resolved, 'MATCHABLE') +
+          card(d.pending, 'UNREADABLE LINK') +
+          card(d.busiest ? d.busiest.signups : 0, 'BEST ' + d.bucketMinutes + ' MIN') +
+          card(per, 'AVG PER BUCKET');
+
+        drawCum(document.getElementById('cum'), pts);
+        drawRate(document.getElementById('rate'), pts);
+      })
+      .catch(function () { document.getElementById('status').textContent = 'could not load'; });
+  }
+
+  function card(v, label) {
+    return '<div class="num"><b>' + v + '</b><span>' + label + '</span></div>';
+  }
+
+  document.getElementById('bucket').addEventListener('change', load);
+  load();
+  setInterval(load, 30000);
+})();
+</script>
+</body>
+</html>
