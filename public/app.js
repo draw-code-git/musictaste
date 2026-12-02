@@ -494,7 +494,25 @@
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     })
-      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      // A crashed function returns Vercel's HTML error page, not JSON. Parsing
+      // that blind produces "Unexpected token 'A'", which tells the user nothing.
+      .then(function (r) {
+        return r.text().then(function (body) {
+          var d;
+          try {
+            d = JSON.parse(body);
+          } catch (e) {
+            d = {
+              error: r.status >= 500
+                ? 'The server is down right now — this is on us, not you. Try again in a minute.'
+                : 'Something went wrong (' + r.status + '). Try again?'
+            };
+            console.error('[tastebuds] non-JSON response from api/submit:',
+              r.status, body.slice(0, 200));
+          }
+          return { ok: r.ok, d: d };
+        });
+      })
       .then(function (res) {
         if (!res.ok) throw new Error(res.d.error || 'Something went wrong.');
         closeSheet();
