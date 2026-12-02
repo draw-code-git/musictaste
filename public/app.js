@@ -271,7 +271,7 @@
 
     // Centred text is far narrower than its container, so measure the actual
     // rendered line boxes with a Range rather than the element.
-    ['.headline', '.helper', '.secondary'].forEach(function (sel) {
+    ['.headline', '.helper', '.secondary', '.goal-label'].forEach(function (sel) {
       var el = hero.querySelector(sel);
       if (!el) return;
       try {
@@ -284,7 +284,7 @@
     });
 
     // These are genuinely box-shaped, so their own rects are right.
-    ['.badge', '.searchbar'].forEach(function (sel) {
+    ['.badge', '.searchbar', '.goal-track'].forEach(function (sel) {
       var el = hero.querySelector(sel);
       if (el) pushRect(el.getBoundingClientRect());
     });
