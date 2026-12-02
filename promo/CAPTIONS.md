@@ -72,3 +72,42 @@ Short enough to send without it feeling like a chore.
 - "one name. not a feed."
 - "spotify blend tells you how close you really are. i just make the introduction."
 - "it's not an algorithm feed, it's one stranger."
+
+---
+
+## The audio twin angle (use this one first)
+
+Spotify's Wrapped 2026 shipped "Audio Twin" the same day: it anonymously pairs
+you with a listener **in another country**, shows you their city, age, star
+sign, usual listening time and a song of theirs — and says plainly that
+identifying information is not shared. They built the craving and kept the
+payoff. We are the payoff.
+
+**X — the main post.** Pair with `story-5-twin.png`.
+
+> spotify's new audio twin finds the one person with your taste, tells you
+> their city, their age, their star sign, what time of night they listen
+>
+> and then will not tell you who they are. in another country, so good luck.
+>
+> i built the half they left out. paste your wrapped link, get a handle back.
+>
+> tastebudss.vercel.app
+
+**X — the short one.**
+
+> spotify will tell you your audio twin's star sign but not their name
+>
+> paste your wrapped link here and i'll just tell you who it is →
+> tastebudss.vercel.app
+
+**The reply play, and it's the one that matters tonight.** Search X and
+Instagram for people posting their Audio Twin slide. They are, right now, the
+highest-intent audience that will ever exist for this. Reply under theirs:
+
+> ok but do you want to actually meet yours
+
+**Instagram story text over `story-5-twin.png`:**
+
+> spotify gave me a virgo in melbourne. no name. so i built the version that
+> tells you.
