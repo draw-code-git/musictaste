@@ -1,0 +1,18 @@
+node_modules/
+
+# Every SQLite sidecar: -shm and -wal in WAL mode, -journal in the fallback
+# mode used on filesystems that can't do WAL. These hold real submission data.
+data/*.db
+data/*.db-*
+data/tags.json
+
+# Generated at match time — contains people's handles and matches.
+matches.csv
+matches.json
+dms.txt
+couples.txt
+cards/
+
+# Local env
+.env
+.vercel/

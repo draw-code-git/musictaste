@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tastebuds — Find the stranger with your exact taste</title>
+<meta name="description" content="Drop your top artists. We find the stranger whose taste matches yours, and introduce you.">
+<meta property="og:title" content="Tastebuds">
+<meta property="og:description" content="Find the stranger with your exact taste.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<!-- No webfonts on purpose: a Google Fonts link would show every visitor's IP
+     to a third party, and this page collects personal data. System stacks only.
+     To use Instrument Serif, self-host the .woff2 in public/fonts/ and add an
+     @font-face rule — do not link to fonts.googleapis.com. -->
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="sky" aria-hidden="true"></div>
+
+<div class="stage">
+<div class="field" id="field" aria-hidden="true"></div>
+
+<header class="topbar">
+  <a class="logo" href="/">
+    <span class="logo-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#E8503A"/><circle cx="9" cy="10" r="2.1" fill="#fff"/><circle cx="15.4" cy="10" r="2.1" fill="#fff"/><path d="M8 15.6c1.2 1.3 2.5 1.9 4 1.9s2.8-.6 4-1.9" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/></svg>
+    </span>
+    <span class="logo-word">Tastebuds</span>
+  </a>
+</header>
+
+<main class="hero">
+
+  <div class="badge" id="badge">
+    <span class="badge-stack" id="badgeStack" aria-hidden="true"></span>
+    <span class="badge-text"><strong id="liveCount">—</strong> people have dropped their taste today</span>
+  </div>
+
+  <h1 class="headline">Find the stranger<br>with your exact taste</h1>
+
+  <form class="searchbar" id="step1" autocomplete="off">
+    <span class="searchbar-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M9 18V5l12-2v13" stroke="#1DB954" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" stroke="#1DB954" stroke-width="2"/><circle cx="18" cy="16" r="3" stroke="#1DB954" stroke-width="2"/></svg>
+    </span>
+    <input id="taste" name="taste" type="text" required
+           placeholder="spotify.com/wrapped-share/…"
+           aria-label="Your Wrapped share link">
+    <button class="searchbar-btn" type="submit">Match me <span aria-hidden="true">›</span></button>
+  </form>
+
+  <p class="helper">Open Wrapped → Share → Copy link. Or just type your top 5 artists.</p>
+
+  <p class="secondary">
+    Haven't opened yours yet?
+    <a href="https://www.spotify.com/wrapped" target="_blank" rel="noopener">Get your Wrapped ↗</a>
+  </p>
+
+  <ul class="pills">
+    <li><span class="tick" aria-hidden="true">✓</span>100% free</li>
+    <li><span class="tick" aria-hidden="true">✓</span>No signup</li>
+    <li><span class="tick" aria-hidden="true">✓</span>60 seconds</li>
+  </ul>
+
+</main>
+</div><!-- /stage -->
+
+<!-- ------------------------------------------------------------------ -->
+
+<section class="explain">
+  <h2 class="explain-title">Every match comes<br>with a Blend</h2>
+  <p class="explain-sub">
+    We don't just hand you a number. You get a person — and a shared playlist
+    that keeps updating as you both listen.
+  </p>
+
+  <ol class="steps">
+    <li>
+      <span class="step-n">1</span>
+      <h3>Drop your taste</h3>
+      <p>Five artists and your handle. Sixty seconds, no account, no Spotify login.</p>
+    </li>
+    <li>
+      <span class="step-n">2</span>
+      <h3>We find your twin</h3>
+      <p>We score every pair in the pool. Sharing an obscure artist counts for far more than sharing a chart-topper.</p>
+    </li>
+    <li>
+      <span class="step-n">3</span>
+      <h3>You get introduced</h3>
+      <p>We DM you both. Start a Blend and Spotify tells you exactly how close you really are.</p>
+    </li>
+  </ol>
+</section>
+
+<footer class="foot">
+  <p>Tastebuds — a Wrapped-season experiment. Not affiliated with Spotify.</p>
+</footer>
+
+<!-- ------------------------------------------------------------------ -->
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <button class="sheet-x" id="sheetX" aria-label="Close">×</button>
+    <h2 id="sheetTitle">Almost in.</h2>
+    <p class="sheet-sub" id="sheetSub">We've got your artists. Where do we send your match?</p>
+
+    <form id="step2" autocomplete="off">
+      <label>
+        <span>Your name</span>
+        <input name="name" type="text" required maxlength="60" placeholder="Jordan">
+      </label>
+
+      <label>
+        <span>X handle</span>
+        <input name="twitter" type="text" required placeholder="@yourhandle">
+      </label>
+
+      <label>
+        <span>Spotify profile link <em>optional</em></span>
+        <input name="spotify_url" type="url" placeholder="https://open.spotify.com/user/…">
+        <small>So your match can start a Blend with you.</small>
+      </label>
+
+      <fieldset class="openness">
+        <legend>Open to it being more than platonic?</legend>
+        <div class="radios">
+          <label><input type="radio" name="openness" value="platonic" checked><span>Just friends</span></label>
+          <label><input type="radio" name="openness" value="open"><span>Open to it</span></label>
+          <label><input type="radio" name="openness" value="either"><span>Don't care</span></label>
+        </div>
+      </fieldset>
+
+      <label class="check">
+        <input type="checkbox" name="consent" required>
+        <span>I'm okay with my handle being shared with my match.</span>
+      </label>
+
+      <p class="err" id="err" role="alert" hidden></p>
+      <button class="submit" type="submit" id="submitBtn">Put me in the pool</button>
+    </form>
+  </div>
+</div>
+
+<div class="done" id="done" hidden>
+  <div class="done-card">
+    <div class="done-mark" aria-hidden="true">✓</div>
+    <h2>You're in.</h2>
+    <p id="donePos">We'll DM you when your match is ready.</p>
+    <a class="done-share" id="shareBtn" target="_blank" rel="noopener">Tell your timeline ↗</a>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

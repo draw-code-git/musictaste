@@ -1,0 +1,25 @@
+{
+  "name": "tastebuds",
+  "version": "1.0.0",
+  "description": "Find the stranger with your exact taste. Wrapped-season taste matchmaking.",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "covers": "node scripts/optimise-covers.js && node scripts/build-covers.js",
+    "covers:nooptimise": "node scripts/build-covers.js",
+    "match": "node match.js",
+    "seed": "node scripts/seed.js",
+    "resolve": "node scripts/resolve.js",
+    "cards": "node scripts/cards.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.7.0",
+    "express": "^4.21.2",
+    "pg": "^8.13.1"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
