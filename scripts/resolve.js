@@ -124,9 +124,16 @@ async function fetchWrapped(url) {
 
   const data = parseWrappedShare(await res.text());
   if (!data.artists.length) {
-    throw new Error(
-      data.alt ? 'share card has no artist list (wrong slide?)' : 'no Wrapped data on that page'
-    );
+    // Carry what the card actually said. Without it we can only guess which
+    // Wrapped card people are sharing instead, and whether it holds anything
+    // we could parse after all.
+    if (data.alt) {
+      const e = new Error('share card has no artist list (wrong slide?)');
+      e.alt = String(data.alt).slice(0, 160);
+      e.story = data.story_type || '';
+      throw e;
+    }
+    throw new Error('no Wrapped data on that page');
   }
   return data;
 }
