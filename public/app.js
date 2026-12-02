@@ -454,7 +454,7 @@
 
   var MSG = {
     alias: 'That\u2019s Spotify\u2019s playlist link \u2014 it opens something different for everyone, so it can\u2019t tell us your taste. Share your Wrapped story instead, or type your top artists.',
-    badlink: 'That\u2019s not a Wrapped link. Open Wrapped \u2192 Share \u2192 Copy link, or just type your top artists.',
+    badlink: 'That’s not a Wrapped link. Open Wrapped → last slide → Share → Copy link, or just type your top artists.',
     few: 'Give us at least 3 artists, separated by commas.',
     empty: 'Paste your Wrapped link, or type your top artists.'
   };
