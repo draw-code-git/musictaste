@@ -6,11 +6,26 @@
   "headers": [
     {
       "source": "/covers/:file(.*\\.(?:jpg|jpeg|png|webp|avif))",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800, immutable" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800, immutable"
+        }
+      ]
     },
     {
       "source": "/covers/manifest.json",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=60, must-revalidate" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=60, must-revalidate"
+        }
+      ]
     }
-  ]
+  ],
+  "functions": {
+    "api/resolve.js": {
+      "maxDuration": 60
+    }
+  }
 }

@@ -42,7 +42,7 @@ app.post('/api/submit', async (req, res) => {
 });
 
 app.get('/api/resolve', async (req, res) => {
-  const r = await resolveAll(req.query.key, req.query.n);
+  const r = await resolveAll(req.query.key, req.query.n, req.ip);
   res.set('Cache-Control', 'no-store');
   res.status(r.status).json(r.json);
 });
