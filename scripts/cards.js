@@ -137,9 +137,9 @@ function htmlCard(m) {
 '<div class="card">',
 '  <div class="kicker">TASTE MATCH</div>',
 '  <div class="who">',
-'    <a class="copy" href="https://x.com/' + esc(m.you.handle) + '">@' + esc(m.you.handle) + '</a>',
+'    <a class="copy" href="https://' + (m.you.url || ('x.com/' + m.you.handle)) + '">@' + esc(m.you.handle) + '</a>',
 '    <span class="x">&times;</span>',
-'    <a class="copy" href="https://x.com/' + esc(m.them.handle) + '">@' + esc(m.them.handle) + '</a>',
+'    <a class="copy" href="https://' + (m.them.url || ('x.com/' + m.them.handle)) + '">@' + esc(m.them.handle) + '</a>',
 '  </div>',
 '  <div class="score">' + m.score + '<span>%</span></div>',
 '  <div class="lbl">' + (shared.length ? 'YOU BOTH LISTEN TO' : 'SAME CORNER OF THE MAP') + '</div>',
@@ -153,7 +153,10 @@ function htmlCard(m) {
   let png = 0;
   for (const m of matches) {
     const svg = card(m);
-    const base = path.join(OUT, '@' + m.you.handle);
+    // Same username on both sites means two different people, so the Instagram
+    // one gets a suffix. X handles can't contain "-", so these never collide.
+    const slug = '@' + m.you.handle + (m.you.platform === 'instagram' ? '-ig' : '');
+    const base = path.join(OUT, slug);
     if (KEEP_SVG || !sharp) fs.writeFileSync(base + '.svg', svg);
     if (!NO_HTML) fs.writeFileSync(base + '.html', htmlCard(m));
     if (sharp) {

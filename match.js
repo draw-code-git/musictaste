@@ -30,6 +30,15 @@ const TOP_N = 3;
 
 // Normalised key for comparing names: case, punctuation and a leading "the"
 // all ignored, so "The Weeknd" and "weeknd" collapse to one key.
+// Each person is reachable on whichever site they gave us.
+const profileUrl = (p) =>
+  (p.platform === 'instagram' ? 'instagram.com/' : 'x.com/') + p.twitter;
+
+// Two people can hold the same username on different sites, so every human-facing
+// line says which site it means.
+const siteName = (p) => (p.platform === 'instagram' ? 'Instagram' : 'X');
+const tag = (p) => '@' + p.twitter + (p.platform === 'instagram' ? ' (ig)' : '');
+
 const norm = (s) =>
   String(s)
     .toLowerCase()
@@ -239,14 +248,14 @@ function hook(a, b) {
   // CSV
   const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const rows = [
-    ['handle', 'name', 'rank', 'match_handle', 'match_name', 'score', 'shared', 'hook', 'openness', 'match_openness'].join(','),
+    ['handle', 'platform', 'name', 'rank', 'match_handle', 'match_platform', 'match_name', 'score', 'shared', 'hook', 'openness', 'match_openness'].join(','),
   ];
   for (const p of people) {
     perPerson.get(p.id).forEach((m, i) => {
       rows.push(
         [
-          esc('@' + p.twitter), esc(p.name), i + 1,
-          esc('@' + m.other.twitter), esc(m.other.name),
+          esc('@' + p.twitter), esc(p.platform || 'x'), esc(p.name), i + 1,
+          esc('@' + m.other.twitter), esc(m.other.platform || 'x'), esc(m.other.name),
           pct(m.s),
           esc(sharedArtists(p, m.other).join(' / ')),
           esc(hook(p, m.other) || ''),
@@ -266,8 +275,8 @@ function hook(a, b) {
     const shared = sharedArtists(p, top.other);
     const songs = sharedSongs(p, top.other);
     dms.push(
-      `── to @${p.twitter} (${p.name}) ──\n` +
-        `your taste twin is @${top.other.twitter}  (x.com/${top.other.twitter})\n` +
+      `── to @${p.twitter} (${p.name}) on ${siteName(p)} ──\n` +
+        `your taste twin is @${top.other.twitter} on ${siteName(top.other)}  (${profileUrl(top.other)})\n` +
         `${pct(top.s)}% match.\n` +
         (shared.length
           ? `you both have ${shared.slice(0, 3).join(', ')} in your top five${h ? ` — and barely anyone else in the pool put ${h} down.` : '.'}\n`
@@ -305,8 +314,8 @@ function hook(a, b) {
       people.map((p) => {
         const top = perPerson.get(p.id)[0];
         return top && {
-          you: { handle: p.twitter, name: p.name, genre: p.genre, minutes: p.minutes },
-          them: { handle: top.other.twitter, name: top.other.name, spotify: top.other.spotify_url },
+          you: { handle: p.twitter, name: p.name, genre: p.genre, minutes: p.minutes, platform: p.platform || 'x', url: profileUrl(p) },
+          them: { handle: top.other.twitter, name: top.other.name, spotify: top.other.spotify_url, platform: top.other.platform || 'x', url: profileUrl(top.other) },
           score: pct(top.s),
           shared: sharedArtists(p, top.other),
           sharedSongs: sharedSongs(p, top.other),
@@ -322,6 +331,6 @@ function hook(a, b) {
   console.log(`✓ dms.txt        ${dms.length} drafted message(s)`);
   console.log(`\nStrongest pairs in the pool:`);
   pairs.slice(0, 5).forEach((p) =>
-    console.log(`   ${pct(p.s).toString().padStart(2)}%  @${p.a.twitter} × @${p.b.twitter}   ${sharedArtists(p.a, p.b).join(', ') || '(genre only)'}`)
+    console.log(`   ${pct(p.s).toString().padStart(2)}%  ${tag(p.a)} × ${tag(p.b)}   ${sharedArtists(p.a, p.b).join(', ') || '(genre only)'}`)
   );
 })();

@@ -511,6 +511,7 @@
     var payload = {
       name: fd.get('name'),
       twitter: fd.get('twitter'),
+      platform: fd.get('platform') || 'x',
       spotify_url: fd.get('spotify_url') || '',
       wrapped_url: wrappedUrl,
       artists: artistList,
@@ -593,4 +594,16 @@
       if (e.target === done) { done.hidden = true; document.body.style.overflow = ''; }
     });
   }
+})();
+
+(function () {
+  // The handle field follows the platform toggle, so the example looks right.
+  var handleInput = document.getElementById('handleInput');
+  if (!handleInput) return;
+  var PLACEHOLDER = { x: '@yourhandle', instagram: 'yourusername' };
+  document.querySelectorAll('input[name="platform"]').forEach(function (r) {
+    r.addEventListener('change', function () {
+      handleInput.placeholder = PLACEHOLDER[r.value] || PLACEHOLDER.x;
+    });
+  });
 })();

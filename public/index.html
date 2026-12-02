@@ -146,8 +146,12 @@
       </label>
 
       <label>
-        <span>X handle</span>
-        <input name="twitter" type="text" required placeholder="@yourhandle">
+        <span>Where can your match find you?</span>
+        <div class="plat">
+          <label class="plat-opt"><input type="radio" name="platform" value="x" checked><span>X</span></label>
+          <label class="plat-opt"><input type="radio" name="platform" value="instagram"><span>Instagram</span></label>
+        </div>
+        <input name="twitter" id="handleInput" type="text" required placeholder="@yourhandle" autocapitalize="off" autocorrect="off" spellcheck="false">
       </label>
 
       <label>
