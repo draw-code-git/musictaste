@@ -807,46 +807,86 @@
       '\n\nfind yours: https://tastebudss.vercel.app';
   }
 
+  // The file is prepared as soon as the match renders, not when the button is
+  // pressed. navigator.share() has to be called inside the gesture that
+  // triggered it, and Safari counts an await on canvas.toBlob as leaving it —
+  // which is why the button did nothing at all on an iPhone.
+  var ready = { file: null, url: null, forHandle: null };
+
+  function prepareShare(d) {
+    ready = { file: null, url: null, forHandle: d.match.handle };
+    try {
+      drawCard(d, function (blob, canvas) {
+        if (!blob) {
+          try { ready.url = canvas.toDataURL('image/png'); } catch (e) {}
+          return;
+        }
+        ready.url = URL.createObjectURL(blob);
+        try {
+          ready.file = new File([blob], 'tastebuds.png', { type: 'image/png' });
+        } catch (e) { ready.file = null; }
+      });
+    } catch (e) { /* canvas unavailable; the button falls back to text */ }
+  }
+
   function wireShare(d) {
     var btn = document.getElementById('shareMine');
     var note = document.getElementById('shareNote');
     if (!btn) return;
 
+    prepareShare(d);
+
     btn.addEventListener('click', function () {
-      btn.disabled = true;
-      var was = btn.textContent;
-      btn.textContent = 'Making it\u2026';
+      var text = shareText(d);
 
-      drawCard(d, function (blob, canvas) {
-        btn.disabled = false;
-        btn.textContent = was;
-        var text = shareText(d);
+      // 1. Phone share sheet, called straight from the tap with a file already
+      //    in hand. Instagram, WhatsApp, X, Messages all take the image.
+      if (ready.file && navigator.canShare && navigator.canShare({ files: [ready.file] })) {
+        navigator.share({ files: [ready.file], text: text })
+          .catch(function (err) {
+            // AbortError just means they closed the sheet; anything else is real.
+            if (err && err.name !== 'AbortError') fallback(text, note);
+          });
+        return;
+      }
 
-        // Phones: hand the actual image to whatever they pick.
-        if (blob && navigator.canShare) {
-          var file = new File([blob], 'tastebuds.png', { type: 'image/png' });
-          if (navigator.canShare({ files: [file] })) {
-            navigator.share({ files: [file], text: text }).catch(function () {});
-            return;
-          }
-        }
+      // 2. No file yet, but the sheet exists: share the words now rather than
+      //    make them tap twice.
+      if (navigator.share && !ready.file) {
+        navigator.share({ text: text }).catch(function (err) {
+          if (err && err.name !== 'AbortError') fallback(text, note);
+        });
+        if (!ready.url) note.textContent = 'Still drawing the image — tap again in a second for that.';
+        return;
+      }
 
-        // Everywhere else: save the image and put the words on the clipboard.
-        var url = blob ? URL.createObjectURL(blob) : canvas.toDataURL('image/png');
-        var a = document.createElement('a');
-        a.href = url; a.download = 'tastebuds.png';
-        document.body.appendChild(a); a.click(); a.remove();
-        if (blob) setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(function () {
-            note.textContent = 'Saved, and the caption is on your clipboard.';
-          }, function () { note.textContent = 'Saved to your downloads.'; });
-        } else {
-          note.textContent = 'Saved to your downloads.';
-        }
-      });
+      fallback(text, note);
     });
+  }
+
+  function fallback(text, note) {
+    // Save the image and put the caption on the clipboard. On iOS a blob
+    // download is ignored, so open it instead — they can press and hold to save.
+    var isIOS = /iP(hone|ad|od)/.test(navigator.userAgent);
+    if (ready.url) {
+      if (isIOS) {
+        window.open(ready.url, '_blank');
+        if (note) note.textContent = 'Press and hold the image to save it.';
+      } else {
+        var a = document.createElement('a');
+        a.href = ready.url; a.download = 'tastebuds.png';
+        document.body.appendChild(a); a.click(); a.remove();
+        if (note) note.textContent = 'Saved to your downloads.';
+      }
+    } else if (note) {
+      note.textContent = 'Could not draw the image here — the caption is copied.';
+    }
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        if (note) note.textContent += ' Caption copied.';
+      }, function () {});
+    }
   }
 
   window.loadMine = function () {
