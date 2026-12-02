@@ -554,9 +554,11 @@
       })
       .then(function (res) {
         if (!res.ok) throw new Error(res.d.error || 'Something went wrong.');
+        remember(payload.twitter, payload.platform);
         closeSheet();
         showDone(res.d.count);
         refreshCount();
+        loadMine();
       })
       .catch(function (err) {
         errEl.textContent = err.message;
@@ -606,4 +608,111 @@
       handleInput.placeholder = PLACEHOLDER[r.value] || PLACEHOLDER.x;
     });
   });
+})();
+
+
+// ---------------------------------------------------------- your match
+// Someone who has already filled this in should land on their own match, not
+// on the form again. It is rescored on every visit against whoever is in the
+// pool at that moment, so it changes as people arrive.
+
+(function () {
+  var KEY = 'tastebuds.me';
+
+  window.remember = function (handle, platform) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({
+        handle: String(handle || '').trim().replace(/^@+/, '').toLowerCase(),
+        platform: platform === 'instagram' ? 'instagram' : 'x'
+      }));
+    } catch (e) { /* private window, nothing to do */ }
+  };
+
+  function recall() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+
+  var panel = document.getElementById('mine');
+  if (!panel) return;
+
+  function esc(t) {
+    return String(t == null ? '' : t)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function render(d) {
+    if (!d || !d.found) { panel.hidden = true; return; }
+
+    if (d.locked) {
+      panel.innerHTML =
+        '<p class="mine-eyebrow">YOU\u2019RE IN</p>' +
+        '<h2 class="mine-head">' + esc(d.count) + ' of ' + esc(d.revealAt) + '</h2>' +
+        '<p class="mine-sub">Your match appears here the moment the pool fills. ' +
+        'Come back and it will be waiting.</p>';
+      panel.hidden = false;
+      return;
+    }
+
+    if (d.searching) {
+      panel.innerHTML =
+        '<p class="mine-eyebrow">YOU\u2019RE IN</p>' +
+        '<h2 class="mine-head">No one close enough yet</h2>' +
+        '<p class="mine-sub">' + esc(d.pool) + ' people are in so far and nobody genuinely lines up with you ' +
+        'yet. Rather than hand you a stranger you share nothing with, this stays empty until ' +
+        'someone actually matches. It is checked again every time you open this page.</p>';
+      panel.hidden = false;
+      return;
+    }
+
+    if (d.pending || !d.match) {
+      panel.innerHTML =
+        '<p class="mine-eyebrow">YOU\u2019RE IN</p>' +
+        '<h2 class="mine-head">Reading your Wrapped\u2026</h2>' +
+        '<p class="mine-sub">Give it a minute and refresh. If it stays stuck, your link may ' +
+        'have been from a different slide \u2014 just fill it in again with the right one.</p>';
+      panel.hidden = false;
+      return;
+    }
+
+    var m = d.match;
+    var shared = (m.shared || []).map(function (a) {
+      return '<li>' + esc(a) + '</li>';
+    }).join('');
+
+    var line = m.sharedSongs && m.sharedSongs.length
+      ? 'You both have \u201c' + esc(m.sharedSongs[0]) + '\u201d in your top songs.'
+      : m.hook
+        ? 'Almost nobody else in the pool listed ' + esc(m.hook) + '.'
+        : 'Same corner of the map.';
+
+    panel.innerHTML =
+      '<p class="mine-eyebrow">YOUR CLOSEST TASTE, RIGHT NOW</p>' +
+      '<div class="mine-card">' +
+        '<div class="mine-score">' + esc(m.score) + '<span>%</span></div>' +
+        '<div class="mine-who">' +
+          '<a class="mine-handle" href="' + esc(m.url) + '" target="_blank" rel="noopener">@' + esc(m.handle) + '</a>' +
+          '<p class="mine-name">' + esc(m.name) + ' \u00b7 ' + (m.platform === 'instagram' ? 'Instagram' : 'X') + '</p>' +
+        '</div>' +
+      '</div>' +
+      (shared ? '<p class="mine-label">YOU BOTH LISTEN TO</p><ul class="mine-shared">' + shared + '</ul>' : '') +
+      '<p class="mine-line">' + line + '</p>' +
+      (m.spotify ? '<p class="mine-blend"><a href="' + esc(m.spotify) + '" target="_blank" rel="noopener">Start a Blend with them \u2192</a></p>' : '') +
+      '<p class="mine-foot">Scored against all ' + esc(d.pool) + ' people in the pool just now. ' +
+      'It can change as more arrive \u2014 check back.</p>';
+    panel.hidden = false;
+  }
+
+  window.loadMine = function () {
+    var who = recall();
+    if (!who || !who.handle) return;
+    fetch('api/me?handle=' + encodeURIComponent(who.handle) + '&platform=' + encodeURIComponent(who.platform), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(render)
+      .catch(function () { /* leave the page as it is */ });
+  };
+
+  loadMine();
 })();

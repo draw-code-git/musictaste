@@ -15,7 +15,7 @@ const express = require('express');
 const path = require('path');
 
 const { getDb, USE_PG, DB_PATH } = require('./lib/db');
-const { stats, submit, exportCsv } = require('./lib/handlers');
+const { me, stats, submit, exportCsv } = require('./lib/handlers');
 
 const PORT = process.env.PORT || 3000;
 const ADMIN_KEY = process.env.ADMIN_KEY || 'change-me';
@@ -27,6 +27,12 @@ app.use(express.static(path.join(__dirname, 'public'), { maxAge: '5m', etag: tru
 
 app.get('/api/stats', async (_req, res) => {
   const r = await stats();
+  res.status(r.status).json(r.json);
+});
+
+app.get('/api/me', async (req, res) => {
+  const r = await me(req.query);
+  res.set('Cache-Control', 'no-store');
   res.status(r.status).json(r.json);
 });
 
