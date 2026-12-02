@@ -16,7 +16,10 @@ const COVERS = path.join(ROOT, 'public', 'covers');
 const URL = process.env.PROMO_URL || 'tastebudss.vercel.app';
 const GOAL = 30;
 const arg = process.argv.find((a) => a.startsWith('--count='));
-const COUNT = Math.max(0, Math.min(GOAL, arg ? parseInt(arg.split('=')[1], 10) : 12));
+const RAW = Math.max(0, arg ? parseInt(arg.split('=')[1], 10) : 12);
+// The pool bar is still drawn against the original 30, but the milestone card
+// shows the real number, which is long past it.
+const COUNT = Math.min(GOAL, RAW);
 
 let sharp = null;
 try { sharp = require('sharp'); } catch {}
@@ -224,6 +227,18 @@ function lastCall() {
   ${pill(960, true)}`);
 }
 
+
+// A milestone post. The 30-person goal is long gone, so this one is just the
+// number and what it means.
+function milestone() {
+  return frame(CREAM, `
+  ${eyebrow(300, 'TASTEBUDS', SOFT)}
+  <text x="${W / 2}" y="560" text-anchor="middle" font-family="${SERIF}" font-size="260" fill="${INK}">${RAW}</text>
+  ${display(['people have dropped their', '~Wrapped in tonight.'], 680, 62)}
+  ${body(['Every one of them gets the name of the stranger', 'whose taste is closest to theirs.'], 870, SOFT)}
+  ${pill(980)}`);
+}
+
 // ------------------------------------------------------------------ render
 (async () => {
   const cs = covers();
@@ -238,6 +253,7 @@ function lastCall() {
     ['x-08-trust', trust()],
     ['x-09-ask', ask()],
     ['x-10-lastcall', lastCall()],
+    ['x-11-milestone', milestone()],
   ];
   for (const [name, svg] of jobs) {
     const base = path.join(OUT, name);

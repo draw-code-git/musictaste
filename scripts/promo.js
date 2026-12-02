@@ -215,6 +215,52 @@ function sticker() {
 </svg>`;
 }
 
+// Spotify's Wrapped 2026 "Audio Twin" finds the match and then withholds the
+// name: city, age, star sign, listening hour, another country, no identifying
+// information. This one is about the half they kept.
+function storyTwin() {
+  const ghost = [
+    ['City', 'Melbourne'],
+    ['Age', '24'],
+    ['Star sign', 'Virgo'],
+    ['Listens most', 'late night'],
+    ['Name', '—'],
+  ];
+  const ghostRows = ghost
+    .map(([k, v], i) => {
+      const y = 792 + i * 64;
+      const last = i === ghost.length - 1;
+      return `<text x="150" y="${y}" font-family="${SANS}" font-size="36" fill="#fff" opacity="0.45">${esc(k)}</text>
+  <text x="930" y="${y}" text-anchor="end" font-family="${SANS}" font-size="36" fill="#fff" opacity="${last ? '0.45' : '0.88'}">${esc(v)}</text>
+  <line x1="150" y1="${y + 24}" x2="930" y2="${y + 24}" stroke="#fff" stroke-opacity="0.12"/>`;
+    })
+    .join('\n  ');
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">
+  <rect width="1080" height="1920" fill="${CREAM}"/>
+
+  ${eyebrow(540, 210, 'WRAPPED 2026', SOFT, 'middle')}
+  <text x="540" y="330" text-anchor="middle" font-family="${SERIF}" font-size="86" fill="${INK}">Spotify found your</text>
+  <text x="540" y="424" text-anchor="middle" font-family="${SERIF}" font-size="86" fill="${INK}">audio twin.</text>
+  <text x="540" y="528" text-anchor="middle" font-family="${SERIF}" font-size="86" fill="${ACCENT}">Then wouldn&#8217;t say</text>
+  <text x="540" y="622" text-anchor="middle" font-family="${SERIF}" font-size="86" fill="${ACCENT}">who they are.</text>
+
+  <rect x="90" y="676" width="900" height="446" rx="32" fill="#121317"/>
+  ${eyebrow(150, 738, 'WHAT SPOTIFY TELLS YOU', '#fff')}
+  ${ghostRows}
+
+  <text x="540" y="1190" text-anchor="middle" font-family="${SANS}" font-size="36" fill="${SOFT}">A star sign, a city in another country, and</text>
+  <text x="540" y="1240" text-anchor="middle" font-family="${SANS}" font-size="36" fill="${SOFT}">no way to ever say hello.</text>
+
+  <rect x="90" y="1320" width="900" height="300" rx="32" fill="${ACCENT}"/>
+  ${eyebrow(150, 1390, 'WHAT WE TELL YOU', '#fff')}
+  <text x="150" y="1500" font-family="${SERIF}" font-size="88" fill="#fff">@theirhandle</text>
+  <text x="150" y="1560" font-family="${SANS}" font-size="32" fill="#fff" opacity="0.85">and they get yours.</text>
+
+  ${urlPill(290, 1690, 500)}
+</svg>`;
+}
+
 function square(covers) {
   const edge = scatter([
     { x: 40,  y: 70,  w: 120, r: -8 },
@@ -246,6 +292,7 @@ function square(covers) {
     ['story-2-how', storySteps()],
     ['story-3-match', storyPayoff()],
     ['story-4-progress', storyProgress()],
+    ['story-5-twin', storyTwin()],
     ['sticker', sticker()],
     ['square-hook', square(covers)],
   ];
