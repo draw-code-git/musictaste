@@ -705,14 +705,83 @@
     panel.hidden = false;
   }
 
+  function ask(handle, platform) {
+    return fetch('api/me?handle=' + encodeURIComponent(handle) + '&platform=' + encodeURIComponent(platform), { cache: 'no-store' })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); });
+  }
+
   window.loadMine = function () {
     var who = recall();
     if (!who || !who.handle) return;
-    fetch('api/me?handle=' + encodeURIComponent(who.handle) + '&platform=' + encodeURIComponent(who.platform), { cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(render)
+    ask(who.handle, who.platform)
+      .then(function (res) { if (res.ok) render(res.d); })
       .catch(function () { /* leave the page as it is */ });
   };
 
+  // Anyone who signed up before this existed has nothing in their browser, and
+  // a link in a DM should be able to carry the answer straight to them.
+  var line = document.getElementById('alreadyLine');
+  var form = document.getElementById('lookup');
+  var errEl = document.getElementById('lookupErr');
+  var openLink = document.getElementById('lookupOpen');
+
+  function hideLookup() {
+    if (form) form.hidden = true;
+    if (line) line.hidden = true;
+  }
+
+  if (openLink && form) {
+    openLink.addEventListener('click', function (e) {
+      e.preventDefault();
+      form.hidden = false;
+      if (line) line.hidden = true;
+      var input = form.querySelector('input[name=handle]');
+      if (input) input.focus();
+    });
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var fd = new FormData(form);
+      var handle = String(fd.get('handle') || '').trim().replace(/^@+/, '').toLowerCase();
+      var platform = fd.get('platform') === 'instagram' ? 'instagram' : 'x';
+      if (!handle) return;
+      var btn = form.querySelector('button');
+      errEl.hidden = true;
+      btn.disabled = true;
+      btn.textContent = 'Looking…';
+
+      ask(handle, platform)
+        .then(function (res) {
+          btn.disabled = false;
+          btn.textContent = 'Find it';
+          if (!res.ok || !res.d || res.d.found === false) {
+            errEl.textContent = "We don't have that handle. Check the spelling, or the other site?";
+            errEl.hidden = false;
+            return;
+          }
+          remember(handle, platform);
+          hideLookup();
+          render(res.d);
+          var panel = document.getElementById('mine');
+          if (panel && panel.scrollIntoView) panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        })
+        .catch(function () {
+          btn.disabled = false;
+          btn.textContent = 'Find it';
+          errEl.textContent = 'Could not reach the server. Try again?';
+          errEl.hidden = false;
+        });
+    });
+  }
+
+  // ?me=handle&platform=instagram — so a DM can link someone straight to theirs.
+  var params = new URLSearchParams(location.search);
+  var fromUrl = params.get('me');
+  if (fromUrl) {
+    var platFromUrl = params.get('platform') === 'instagram' ? 'instagram' : 'x';
+    remember(fromUrl, platFromUrl);
+  }
+
+  if (recall()) hideLookup();
   loadMine();
 })();

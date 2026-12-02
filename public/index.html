@@ -57,6 +57,23 @@
     <a href="https://www.spotify.com/wrapped" target="_blank" rel="noopener">Get your Wrapped ↗</a>
   </p>
 
+  <p class="secondary already" id="alreadyLine">
+    Already in? <a href="#" id="lookupOpen">See your match →</a>
+  </p>
+
+  <form class="lookup" id="lookup" hidden autocomplete="off">
+    <div class="lookup-row">
+      <select name="platform" aria-label="Where you signed up">
+        <option value="x">X</option>
+        <option value="instagram">Instagram</option>
+      </select>
+      <input name="handle" type="text" placeholder="your handle" aria-label="Your handle"
+             autocapitalize="off" autocorrect="off" spellcheck="false" required>
+      <button type="submit">Find it</button>
+    </div>
+    <p class="lookup-err" id="lookupErr" hidden></p>
+  </form>
+
   <div class="goal" id="goal" hidden>
     <div class="goal-track"><div class="goal-fill" id="goalFill"></div></div>
     <p class="goal-label" id="goalLabel"></p>
