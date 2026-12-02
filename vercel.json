@@ -1,11 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "public": false,
-  "rewrites": [
-    { "source": "/api/stats",  "destination": "/api/stats" },
-    { "source": "/api/submit", "destination": "/api/submit" },
-    { "source": "/api/export", "destination": "/api/export" }
-  ],
+  "buildCommand": null,
+  "outputDirectory": "public",
+  "framework": null,
   "headers": [
     {
       "source": "/covers/(.*)",

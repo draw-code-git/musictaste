@@ -339,25 +339,37 @@
 
   // ------------------------------------------------------------ live count
 
-  // DEMO is true only when no backend is answering — i.e. the static preview.
-  // On a real deploy this stays false and every number comes from the DB.
+  // DEMO is for the static preview only (no API deployed at all), where the
+  // form can show its success state without saving.
+  //
+  // It must NEVER switch on because the backend is broken. A 500 means the API
+  // is there and failing — usually no database attached — and faking success
+  // then would quietly swallow real submissions. Only a 404 counts.
   var DEMO = false;
   var countEl = document.getElementById('liveCount');
 
   function refreshCount() {
     fetch('api/stats')
       .then(function (r) {
-        if (!r.ok) throw new Error('no api');
+        if (r.status === 404) {
+          DEMO = true;                       // no API deployed: static preview
+          throw new Error('no api');
+        }
+        if (!r.ok) throw new Error('api error ' + r.status);
         return r.json();
       })
       .then(function (d) {
         if (countEl && typeof d.count === 'number') countEl.textContent = d.count;
       })
-      .catch(function () {
-        DEMO = true;
+      .catch(function (err) {
         if (countEl) countEl.textContent = '0';
         var b = document.getElementById('badge');
-        if (b) b.title = 'Preview mode — no backend connected';
+        if (!b) return;
+        b.title = DEMO
+          ? 'Preview mode — no backend connected'
+          : 'Backend is up but erroring (' + err.message + ') — check the database';
+        if (!DEMO) console.error('[tastebuds] /api/stats failed:', err.message,
+          '— is a database attached? Submissions will NOT save.');
       });
   }
   refreshCount();
