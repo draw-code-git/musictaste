@@ -5,8 +5,12 @@
   "framework": null,
   "headers": [
     {
-      "source": "/covers/(.*)",
+      "source": "/covers/:file(.*\\.(?:jpg|jpeg|png|webp|avif))",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800, immutable" }]
+    },
+    {
+      "source": "/covers/manifest.json",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=60, must-revalidate" }]
     }
   ]
 }
