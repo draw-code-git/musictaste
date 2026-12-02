@@ -15,7 +15,7 @@ const express = require('express');
 const path = require('path');
 
 const { getDb, USE_PG, DB_PATH } = require('./lib/db');
-const { me, stats, submit, exportCsv } = require('./lib/handlers');
+const { me, stats, submit, exportCsv, resolveAll } = require('./lib/handlers');
 
 const PORT = process.env.PORT || 3000;
 const ADMIN_KEY = process.env.ADMIN_KEY || 'change-me';
@@ -38,6 +38,12 @@ app.get('/api/me', async (req, res) => {
 
 app.post('/api/submit', async (req, res) => {
   const r = await submit(req.body || {}, req.ip || '0.0.0.0');
+  res.status(r.status).json(r.json);
+});
+
+app.get('/api/resolve', async (req, res) => {
+  const r = await resolveAll(req.query.key, req.query.n);
+  res.set('Cache-Control', 'no-store');
   res.status(r.status).json(r.json);
 });
 
