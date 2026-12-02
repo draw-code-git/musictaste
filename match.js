@@ -48,6 +48,83 @@ const norm = (s) =>
     .replace(/\s+/g, ' ')
     .trim();
 
+// ------------------------------------------------- one person, one entry
+// Someone can land in the pool twice: they fill it in again, or they come back
+// and sign up with their other handle now that both X and Instagram are
+// allowed. Two rows with the same listening are a perfect score against each
+// other, so without this a person is handed themselves as their taste twin,
+// and they crowd out real matches in everyone else's top three.
+//
+// Rows are grouped when any of these say they are the same person, and the
+// groups are merged transitively (A matches B, B matches C, so all three):
+//   - the same Wrapped link, which belongs to one account
+//   - the same username, even across the two sites
+//   - the same top artists and songs AND the same minutes listened, which is
+//     a five-digit number nobody else happens to share
+// The newest row in a group wins, so filling the form in again corrects what
+// is already there instead of competing with it.
+
+function identitySignals(p) {
+  const sig = [];
+  if (p.wrapped_url) sig.push('w:' + p.wrapped_url.trim().toLowerCase());
+  if (p.twitter) sig.push('h:' + String(p.twitter).trim().toLowerCase());
+  if (p.keys.length && p.minutes) {
+    sig.push('t:' + [...p.keys].sort().join('|') + '#' + [...p.skeys].sort().join('|') + '#' + p.minutes);
+  }
+  return sig;
+}
+
+// Collapsing should have removed these already. This is the floor: if a
+// duplicate ever slips through, it still cannot be matched with itself.
+function sameHuman(a, b) {
+  const sa = new Set(identitySignals(a));
+  return identitySignals(b).some((sig) => sa.has(sig));
+}
+
+function collapseDuplicates(list) {
+  const parent = new Map();
+  const find = (x) => { while (parent.get(x) !== x) { parent.set(x, parent.get(parent.get(x))); x = parent.get(x); } return x; };
+  const union = (a, b) => { const ra = find(a), rb = find(b); if (ra !== rb) parent.set(ra, rb); };
+
+  list.forEach((p) => parent.set('p' + p.id, 'p' + p.id));
+
+  const seen = new Map();          // signal -> first row that carried it
+  for (const p of list) {
+    for (const sig of identitySignals(p)) {
+      if (seen.has(sig)) union('p' + p.id, 'p' + seen.get(sig));
+      else seen.set(sig, p.id);
+    }
+  }
+
+  const groups = new Map();
+  for (const p of list) {
+    const root = find('p' + p.id);
+    if (!groups.has(root)) groups.set(root, []);
+    groups.get(root).push(p);
+  }
+
+  const kept = [];
+  const dropped = [];
+  for (const rows of groups.values()) {
+    rows.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)) || b.id - a.id);
+    const [keep, ...rest] = rows;
+    keep.dupeOf = rows.map((r) => r.id);
+    kept.push(keep);
+    rest.forEach((r) => dropped.push({ r, keep }));
+  }
+
+  if (dropped.length) {
+    console.log(`• ${dropped.length} duplicate submission(s) folded in — one entry per person.`);
+    for (const { r, keep } of dropped) {
+      console.log(`  @${r.twitter} (${r.platform || 'x'}, #${r.id}) is the same person as @${keep.twitter} (${keep.platform || 'x'}, #${keep.id}) — kept the newer one`);
+    }
+    console.log('');
+  }
+
+  kept.sort((a, b) => a.id - b.id);
+  return kept;
+}
+
 let all, people, unresolved, N, idf, sidf;
 
 async function loadPool() {
@@ -77,6 +154,8 @@ async function loadPool() {
     p.keys = [...new Set(p.artists.map(norm))].filter(Boolean);
     p.skeys = [...new Set(p.songs.map(norm))].filter(Boolean);
   });
+
+  people = collapseDuplicates(people);
 
   // ------------------------------------------------------- IDF from the pool
 
@@ -224,6 +303,7 @@ function hook(a, b) {
   const pairs = [];
   for (let i = 0; i < people.length; i++) {
     for (let j = i + 1; j < people.length; j++) {
+      if (sameHuman(people[i], people[j])) continue;
       pairs.push({ a: people[i], b: people[j], s: score(people[i], people[j]) });
     }
   }
