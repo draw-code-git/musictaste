@@ -752,7 +752,10 @@
   // alive, and on a phone the Web Share sheet can hand the PNG straight to
   // Instagram or X. Falls back to a download plus copied text everywhere else.
 
-  function drawCard(d, cb) {
+  // The card is drawn synchronously so it can be handed to the share sheet
+  // inside the tap itself. Anything awaited here — toBlob, a fetch — costs the
+  // user gesture, and Safari then refuses to open the sheet at all.
+  function drawCanvas(d) {
     var W = 1080, H = 1350;
     var c = document.createElement('canvas');
     c.width = W; c.height = H;
@@ -765,7 +768,6 @@
 
     x.fillStyle = '#f2f6f9';
     x.fillRect(0, 0, W, H);
-    // the same wash as the site, roughly
     var g = x.createRadialGradient(80, 0, 0, 80, 0, 900);
     g.addColorStop(0, 'rgba(226,232,176,.55)'); g.addColorStop(1, 'rgba(226,232,176,0)');
     x.fillStyle = g; x.fillRect(0, 0, W, H);
@@ -778,21 +780,21 @@
 
     x.font = '600 25px ' + SANS;
     x.fillStyle = SOFT;
-    x.letterSpacing = '7px';
+    if ('letterSpacing' in x) x.letterSpacing = '7px';
     x.fillText('TASTE MATCH', M, 170);
-    x.letterSpacing = '0px';
+    if ('letterSpacing' in x) x.letterSpacing = '0px';
 
-    // the two handles, wrapped if long
+    var clip = function (t, n) { t = String(t); return t.length > n ? t.slice(0, n - 1) + '\u2026' : t; };
+
     x.fillStyle = INK;
-    var h1 = '@' + d.you.handle, h2 = '@' + m.handle;
     x.font = '72px ' + SERIF;
-    x.fillText(h1.length > 17 ? h1.slice(0, 16) + '\u2026' : h1, M, 300);
+    x.fillText(clip('@' + d.you.handle, 17), M, 300);
     x.fillStyle = SOFT;
     x.font = '44px ' + SERIF;
     x.fillText('\u00d7', M, 384);
     x.fillStyle = INK;
     x.font = '72px ' + SERIF;
-    x.fillText(h2.length > 17 ? h2.slice(0, 16) + '\u2026' : h2, M + 62, 384);
+    x.fillText(clip('@' + m.handle, 17), M + 62, 384);
 
     x.fillStyle = ACCENT;
     x.font = 'bold 230px ' + SANS;
@@ -804,14 +806,14 @@
 
     x.fillStyle = SOFT;
     x.font = '600 25px ' + SANS;
-    x.letterSpacing = '6px';
+    if ('letterSpacing' in x) x.letterSpacing = '6px';
     x.fillText('YOU BOTH LISTEN TO', M, 740);
-    x.letterSpacing = '0px';
+    if ('letterSpacing' in x) x.letterSpacing = '0px';
 
     var list = (m.shared || []).slice(0, 4);
     x.font = '46px ' + SANS;
     x.fillStyle = INK;
-    for (var i = 0; i < list.length; i++) x.fillText(list[i], M, 822 + i * 66);
+    for (var i = 0; i < list.length; i++) x.fillText(clip(list[i], 30), M, 822 + i * 66);
     if (!list.length) {
       x.fillStyle = SOFT;
       x.fillText('the same corner of the map', M, 822);
@@ -823,15 +825,25 @@
     if (line) {
       x.fillStyle = SOFT;
       x.font = '32px ' + SANS;
-      x.fillText(line.length > 54 ? line.slice(0, 53) + '\u2026' : line, M, 1130);
+      x.fillText(clip(line, 54), M, 1130);
     }
 
     x.fillStyle = INK;
     x.font = '38px ' + SERIF;
     x.fillText('tastebudss.vercel.app', M, 1230);
+    return c;
+  }
 
-    if (c.toBlob) c.toBlob(function (b) { cb(b, c); }, 'image/png');
-    else cb(null, c);
+  // data URL -> File, without awaiting anything.
+  function fileFromCanvas(canvas) {
+    // JPEG, not PNG: the same card is about 150KB instead of a megabyte, which
+    // on phone data is the difference between sharing and giving up. It is flat
+    // colour and text on a light ground, so there is nothing to see at 0.92.
+    var url = canvas.toDataURL('image/jpeg', 0.92);
+    var bin = atob(url.split(',')[1]);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return { file: new File([bytes], 'tastebuds.jpg', { type: 'image/jpeg' }), url: url };
   }
 
   function shareText(d) {
@@ -841,26 +853,15 @@
       '\n\nfind yours: https://tastebudss.vercel.app';
   }
 
-  // The file is prepared as soon as the match renders, not when the button is
-  // pressed. navigator.share() has to be called inside the gesture that
-  // triggered it, and Safari counts an await on canvas.toBlob as leaving it —
-  // which is why the button did nothing at all on an iPhone.
-  var ready = { file: null, url: null, forHandle: null };
+  var ready = { file: null, url: null };
 
   function prepareShare(d) {
-    ready = { file: null, url: null, forHandle: d.match.handle };
+    ready = { file: null, url: null };
     try {
-      drawCard(d, function (blob, canvas) {
-        if (!blob) {
-          try { ready.url = canvas.toDataURL('image/png'); } catch (e) {}
-          return;
-        }
-        ready.url = URL.createObjectURL(blob);
-        try {
-          ready.file = new File([blob], 'tastebuds.png', { type: 'image/png' });
-        } catch (e) { ready.file = null; }
-      });
-    } catch (e) { /* canvas unavailable; the button falls back to text */ }
+      var made = fileFromCanvas(drawCanvas(d));
+      ready.file = made.file;
+      ready.url = made.url;
+    } catch (e) { /* drawn again on tap if this failed */ }
   }
 
   function wireShare(d) {
@@ -871,56 +872,51 @@
     prepareShare(d);
 
     btn.addEventListener('click', function () {
-      var text = shareText(d);
+      // Drawn here if it wasn't already — still inside the tap, no awaiting.
+      if (!ready.file) {
+        try {
+          var made = fileFromCanvas(drawCanvas(d));
+          ready.file = made.file;
+          ready.url = made.url;
+        } catch (e) {}
+      }
 
-      // 1. Phone share sheet, called straight from the tap with a file already
-      //    in hand. Instagram, WhatsApp, X, Messages all take the image.
+      // The image on its own. Passing text alongside it makes some apps post
+      // the words and drop the picture, and the picture is the whole point.
       if (ready.file && navigator.canShare && navigator.canShare({ files: [ready.file] })) {
-        navigator.share({ files: [ready.file], text: text })
-          .catch(function (err) {
-            // AbortError just means they closed the sheet; anything else is real.
-            if (err && err.name !== 'AbortError') fallback(text, note);
-          });
-        return;
-      }
-
-      // 2. No file yet, but the sheet exists: share the words now rather than
-      //    make them tap twice.
-      if (navigator.share && !ready.file) {
-        navigator.share({ text: text }).catch(function (err) {
-          if (err && err.name !== 'AbortError') fallback(text, note);
+        navigator.share({ files: [ready.file] }).catch(function (err) {
+          if (err && err.name !== 'AbortError') saveImage(note);
         });
-        if (!ready.url) note.textContent = 'Still drawing the image — tap again in a second for that.';
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(shareText(d)).catch(function () {});
+        }
         return;
       }
 
-      fallback(text, note);
+      saveImage(note);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(shareText(d)).then(function () {
+          if (note) note.textContent += ' Caption copied too.';
+        }, function () {});
+      }
     });
   }
 
-  function fallback(text, note) {
-    // Save the image and put the caption on the clipboard. On iOS a blob
-    // download is ignored, so open it instead — they can press and hold to save.
+  function saveImage(note) {
+    if (!ready.url) {
+      if (note) note.textContent = 'Could not draw the image on this browser.';
+      return;
+    }
     var isIOS = /iP(hone|ad|od)/.test(navigator.userAgent);
-    if (ready.url) {
-      if (isIOS) {
-        window.open(ready.url, '_blank');
-        if (note) note.textContent = 'Press and hold the image to save it.';
-      } else {
-        var a = document.createElement('a');
-        a.href = ready.url; a.download = 'tastebuds.png';
-        document.body.appendChild(a); a.click(); a.remove();
-        if (note) note.textContent = 'Saved to your downloads.';
-      }
-    } else if (note) {
-      note.textContent = 'Could not draw the image here — the caption is copied.';
+    if (isIOS) {
+      window.open(ready.url, '_blank');
+      if (note) note.textContent = 'Press and hold the image to save it.';
+      return;
     }
-
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(function () {
-        if (note) note.textContent += ' Caption copied.';
-      }, function () {});
-    }
+    var a = document.createElement('a');
+    a.href = ready.url; a.download = 'tastebuds.jpg';
+    document.body.appendChild(a); a.click(); a.remove();
+    if (note) note.textContent = 'Saved to your downloads.';
   }
 
   window.loadMine = function () {
