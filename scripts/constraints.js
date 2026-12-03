@@ -22,6 +22,9 @@ const { buildPool } = require('../lib/score');
 const VERBOSE = process.argv.includes('--verbose');
 const POOL_N = Number(process.env.POOL_N || 538);
 
+// which scorer variant the current run is testing
+let OPTS = {};
+
 // ---------------------------------------------------------------------------
 // ESTIMATED. These are my estimates of how many of the ~538 resolved people
 // list each artist, not measured counts — I have no admin key to read the live
@@ -129,7 +132,7 @@ function poolWith(a, b) {
     rows.push(person('F' + rows.length, arts, sgs, GENRES[rows.length % GENRES.length], null));
   }
 
-  const pool = buildPool(rows);
+  const pool = buildPool(rows, OPTS);
   const pa = pool.people.find((p) => p.id === A.id);
   const pb = pool.people.find((p) => p.id === B.id);
   if (!pa || !pb) throw new Error('test pair fell out of the pool');
@@ -153,12 +156,17 @@ function scoreOf(a, b) {
 // constraints
 // ---------------------------------------------------------------------------
 
-const results = [];
+let results = [];
 function check(id, title, claim, got, ok, detail) {
   results.push({ id, title, claim, got, ok, detail });
 }
 
 const P = (artists, songs, genre) => ({ artists, songs, genre: genre || 'Pop Rap' });
+
+function runAll(opts) {
+  OPTS = opts || {};
+  results = [];
+
 
 // --- 1. three shared mainstream artists beat one shared rare artist ---------
 {
@@ -285,43 +293,66 @@ const P = (artists, songs, genre) => ({ artists, songs, genre: genre || 'Pop Rap
   }
 }
 
+
+  return results.slice();
+}
+
 // ---------------------------------------------------------------------------
 // report
 // ---------------------------------------------------------------------------
 
+const VARIANTS = [
+  { name: 'current',       opts: {} },
+  { name: 'damp',          opts: { damp: true } },
+  { name: 'coverage',      opts: { coverage: true } },
+  { name: 'damp+coverage', opts: { damp: true, coverage: true } },
+];
+
 const pad = (s, n) => String(s).padEnd(n);
-let failed = 0;
+const wanted = process.argv.includes('--matrix')
+  ? VARIANTS
+  : [{ name: 'selected',
+       opts: { damp: process.argv.includes('--damp'), coverage: process.argv.includes('--coverage') } }];
 
 console.log('\nTastebuds — constraint suite');
 console.log(`pool of ${POOL_N}, frequencies ESTIMATED (see FREQ at the top)\n`);
-console.log(pad('', 22) + pad('CONSTRAINT', 48) + pad('EXPECTED', 12) + 'GOT');
-console.log('-'.repeat(104));
 
-for (const r of results) {
-  if (!r.ok) failed++;
-  console.log(
-    pad(r.ok ? '  PASS' : '  FAIL', 10) + pad(r.id, 12) +
-    pad(r.title, 48) + pad(r.claim.split('(')[0].trim().slice(0, 11), 12) + r.got
-  );
+const runs = wanted.map((v) => ({ v, res: runAll(v.opts) }));
+const ids = runs[0].res.map((r) => r.id);
+
+// one row per constraint, one column per variant
+const w = 17;
+console.log(pad('CONSTRAINT', 46) + runs.map((r) => pad(r.v.name, w)).join(''));
+console.log('-'.repeat(46 + w * runs.length));
+for (let i = 0; i < ids.length; i++) {
+  const cells = runs.map((r) => {
+    const c = r.res[i];
+    return pad((c.ok ? 'PASS  ' : 'FAIL  ') + c.got, w);
+  });
+  console.log(pad(runs[0].res[i].id + '  ' + runs[0].res[i].title, 46) + cells.join(''));
 }
-
-console.log('-'.repeat(104));
-console.log(`${results.length - failed}/${results.length} constraints hold\n`);
+console.log('-'.repeat(46 + w * runs.length));
+console.log(pad('held', 46) + runs.map((r) => pad(`${r.res.filter((x) => x.ok).length}/${r.res.length}`, w)).join(''));
+console.log('');
 
 if (VERBOSE) {
-  for (const r of results) {
-    console.log(`\n${r.id} ${r.title} — ${r.ok ? 'PASS' : 'FAIL'}`);
-    for (const [k, v] of Object.entries(r.detail)) {
-      if (v && typeof v === 'object' && 'pct' in v) {
-        console.log(`  ${pad(k, 16)} ${pad(v.pct + '%', 6)} shared: ${v.shared.join(', ') || '(none)'}` +
-                    (v.sharedS && v.sharedS.length ? ` | songs: ${v.sharedS.join(', ')}` : '') +
-                    `  idf: ${JSON.stringify(v.idf)}`);
-      } else {
-        console.log(`  ${pad(k, 16)} ${v}`);
+  for (const run of runs) {
+    console.log(`\n=== ${run.v.name} ===`);
+    for (const r of run.res) {
+      console.log(`\n${r.id} ${r.title} — ${r.ok ? 'PASS' : 'FAIL'}`);
+      for (const [k, v] of Object.entries(r.detail)) {
+        if (v && typeof v === 'object' && 'pct' in v) {
+          console.log(`  ${pad(k, 16)} ${pad(v.pct + '%', 6)} shared: ${v.shared.join(', ') || '(none)'}` +
+                      (v.sharedS && v.sharedS.length ? ` | songs: ${v.sharedS.join(', ')}` : '') +
+                      `  idf: ${JSON.stringify(v.idf)}`);
+        } else {
+          console.log(`  ${pad(k, 16)} ${v}`);
+        }
       }
     }
   }
   console.log('');
 }
 
-process.exit(failed ? 1 : 0);
+const failedNow = runs[runs.length - 1].res.filter((r) => !r.ok).length;
+process.exit(failedNow ? 1 : 0);
