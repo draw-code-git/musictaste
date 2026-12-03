@@ -146,6 +146,42 @@ function poolWith(a, b) {
   return { pool, pa, pb };
 }
 
+
+// Two pairs scored inside the SAME pool. Separate pools get separately seeded
+// fillers and therefore different idf, which is fine when a case compares a
+// scenario against itself but not when it compares two different populations:
+// the noise can be the size of the effect.
+function scoreBothInOnePool(a1, b1, a2, b2) {
+  uid = 0;
+  const A1 = person('A1', a1.artists, a1.songs, a1.genre);
+  const B1 = person('B1', b1.artists, b1.songs, b1.genre);
+  const A2 = person('A2', a2.artists, a2.songs, a2.genre);
+  const B2 = person('B2', b2.artists, b2.songs, b2.genre);
+
+  seed = 777;
+  const rows = [A1, B1, A2, B2];
+  const GENRES = ['Pop Rap', 'R&B', 'Indie Pop', 'Hip Hop', 'Pop'];
+  const names = Object.keys(FREQ);
+  const songs = Object.keys(SFREQ);
+  while (rows.length < POOL_N) {
+    const arts = [], sgs = [];
+    while (arts.length < 5) {
+      const pick = names[Math.floor(rand() * names.length)];
+      if (!arts.includes(pick)) arts.push(pick);
+    }
+    while (sgs.length < 5) {
+      const pick = songs[Math.floor(rand() * songs.length)];
+      if (!sgs.includes(pick)) sgs.push(pick);
+    }
+    rows.push(person('F' + rows.length, arts, sgs, GENRES[rows.length % GENRES.length]));
+  }
+
+  const pool = buildPool(rows, OPTS);
+  const get = (id) => pool.people.find((p) => p.id === id);
+  const pct = (x, y) => pool.pct(pool.score(get(x.id), get(y.id)));
+  return { one: pct(A1, B1), two: pct(A2, B2) };
+}
+
 function scoreOf(a, b) {
   const { pool, pa, pb } = poolWith(a, b);
   const raw = pool.score(pa, pb);
@@ -319,6 +355,36 @@ function runAll(opts) {
   check('C8', 'decorated title scores as the same song',
     `|${exact.pct} - ${decorated.pct}| <= 2`,
     `${exact.pct} vs ${decorated.pct}`, gap <= 2, { exact, decorated, gap });
+}
+
+// --- 9. missing data must not read as disagreement -------------------------
+// A YouTube card, typed artists and the songs-only rows all arrive without
+// some signal. Weighted pool-wide, the missing term scored zero against full
+// weight, so those people were capped near 60% of the scale whatever they
+// agreed on. Same artist agreement, with and without the other signals,
+// should land close together.
+{
+  const AA = ['The Weeknd', 'Drake', 'J. Cole', 'Kanye West', 'SZA'];
+  const BB = ['The Weeknd', 'Drake', 'Travis Scott', 'Future', 'Metro Boomin'];
+  // Built literally, not through P(): that helper defaults a falsy genre to
+  // 'Pop Rap', which silently handed the "no data" pair a matching genre and
+  // made this case test the opposite of what it claims.
+  const bare = (artists) => ({ artists, songs: [], genre: '' });
+  const both = scoreBothInOnePool(
+    P(AA, ['Die For You'], 'Pop Rap'), P(BB, ['Sicko Mode'], 'Pop Rap'),
+    bare(AA),                          bare(BB)
+  );
+  const withData = { pct: both.one, shared: [], sharedS: [], idf: {} };
+  const withoutData = { pct: both.two, shared: [], sharedS: [], idf: {} };
+  // Directional on purpose. Having songs that do not overlap IS evidence of
+  // difference and should cost something; having no songs at all is evidence
+  // of nothing and must cost nothing. So the pair without the data must not
+  // score below the pair with it — which is exactly what failed before
+  // weights were renormalised per pair.
+  check('C9', 'absent data costs nothing',
+    `${withoutData.pct} >= ${withData.pct}`,
+    `${withoutData.pct} vs ${withData.pct}`, withoutData.pct >= withData.pct,
+    { withData, withoutData, gap: withoutData.pct - withData.pct });
 }
 
   return results.slice();
