@@ -134,6 +134,28 @@
     return { name: text, key, confidence: 'none', from: text };
   }
 
+
+  /**
+   * Find a known artist inside a line of junk. OCR glues the two columns
+   * together in ways that vary by phone and by run, so rather than guess at
+   * the separator, walk the words from the right and take the longest tail
+   * that is a name somebody in the pool actually listed.
+   *
+   *   "Often (Kygo Remix) © The Weeknd"  ->  "The Weeknd"
+   *   "Why Go ® Chase Atlantic"          ->  "Chase Atlantic"
+   */
+  function findArtistIn(line, vocab, opts) {
+    const words = String(line || '').split(/\s+/).filter(Boolean);
+    if (!words.length) return null;
+    // Longest tail first: "The Weeknd" should win over "Weeknd".
+    for (let start = Math.max(0, words.length - 6); start < words.length; start++) {
+      const tail = words.slice(start).join(' ');
+      const got = snap(tail, vocab, opts);
+      if (got.confidence === 'exact' || got.confidence === 'close') return got;
+    }
+    return null;
+  }
+
   /**
    * YouTube writes some titles as "The Weeknd - Ivory" where Spotify says
    * "Ivory". If the left of a dash is a known artist, drop it.
@@ -148,5 +170,5 @@
     return t;
   }
 
-  return { normName, looseName, distance, budget, makeVocab, snap, stripArtistPrefix };
+  return { normName, looseName, distance, budget, makeVocab, snap, findArtistIn, stripArtistPrefix };
 });

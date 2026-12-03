@@ -1166,6 +1166,24 @@
         var words = (out.res && out.res.data && out.res.data.words) || [];
         var got = YTCard.parse(words, out.width);
 
+        // Last resort: look for a known artist inside each unsplit line. OCR
+        // glues the columns together differently on different phones, so
+        // rather than keep guessing at the separator, use the 540 people's
+        // worth of real names we already have and take the longest tail that
+        // is one of them.
+        if (!got.found && got.raw && got.raw.length && vocab) {
+          var found = got.raw
+            .map(function (line) { return Vocab.findArtistIn(line, vocab, { minCount: 2 }); })
+            .filter(Boolean)
+            .map(function (g) { return g.name; });
+          var uniq = found.filter(function (n, i) { return found.indexOf(n) === i; });
+          if (uniq.length >= 3) {
+            say('Got it \u2014 ' + uniq.join(', '));
+            submitYT(uniq, []);
+            return;
+          }
+        }
+
         if (!got.found) {
           // Put what it actually read on screen. Without it a failure is just
           // a shrug, and there is no way to tell a bad photo from a bad parser.

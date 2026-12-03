@@ -33,13 +33,21 @@
 
   function splitJoinedRows(rows) {
     const left = [], right = [];
+    let split = 0;
     for (const row of rows) {
       const parts = String(row).split(SEP).map((t) => t.trim()).filter(Boolean);
-      if (parts.length < 2) return null;          // not actually a joined row
-      right.push(parts[parts.length - 1]);        // artists are the right column
-      left.push(parts.slice(0, -1).join(' '));    // songs are everything before
+      if (parts.length >= 2) {
+        split++;
+        right.push(parts[parts.length - 1]);      // artists are the right column
+        left.push(parts.slice(0, -1).join(' '));  // songs are everything before
+      } else {
+        // No separator in this row. It may already be a clean name, so keep
+        // it rather than abandoning the whole card over one line — giving up
+        // on all five because one did not split is how this kept failing.
+        right.push(String(row).trim());
+      }
     }
-    return { artists: right, songs: left };
+    return split ? { artists: right, songs: left } : null;
   }
 
   const clean = (s) => String(s).replace(BULLET, '').replace(/\s+/g, ' ').trim();
