@@ -409,6 +409,22 @@ function runAll(opts) {
     `${both.one} vs ${both.two}`, both.one > both.two, { full2: both.one, typed1: both.two });
 }
 
+// --- 11. a shorter list must not score higher for the same overlap ----------
+// Two people who typed three artists and share two of them used to score
+// well above two people who listed five and share the same two: cosine
+// measures the shared fraction, so listing less looked like more agreement.
+{
+  const bare = (artists) => ({ artists, songs: [], genre: '' });
+  const both = scoreBothInOnePool(
+    bare(['Drake', 'SZA', 'Clairo']),                               bare(['Drake', 'SZA', 'Lorde']),
+    bare(['Drake', 'SZA', 'Clairo', 'Mitski', 'Japanese Breakfast']), bare(['Drake', 'SZA', 'Lorde', 'Phoebe Bridgers', 'dvsn'])
+  );
+  const gap = both.one - both.two;
+  check('C11', 'typing 3 artists is not rewarded over listing 5',
+    `${both.one} - ${both.two} <= 3`,
+    `${both.one} vs ${both.two}`, gap <= 3, { three: both.one, five: both.two, gap });
+}
+
   return results.slice();
 }
 
