@@ -86,6 +86,13 @@ function person(name, artists, songs, genre, minutes) {
  */
 function poolWith(a, b) {
   uid = 0;
+  // Seed from this pair alone, so every case builds the same filler pool no
+  // matter what else runs. Sharing one stream meant adding a case quietly
+  // changed every other case's pool, and a one-point margin out of that is
+  // noise dressed as a result.
+  const sig = JSON.stringify([a.artists, a.songs, a.genre, b.artists, b.songs, b.genre]);
+  seed = 2026;
+  for (let i = 0; i < sig.length; i++) seed = (seed * 31 + sig.charCodeAt(i)) >>> 0;
   const A = person(a.name || 'A', a.artists, a.songs, a.genre, a.minutes);
   const B = person(b.name || 'B', b.artists, b.songs, b.genre, b.minutes);
 
@@ -294,6 +301,26 @@ function runAll(opts) {
 }
 
 
+// --- 8. the same song spelled differently is still the same song -----------
+// Wrapped writes a track differently on different cards. If one person has
+// "Die For You" and another "Die For You (with Ariana Grande)", they have the
+// same song and should score as though they do.
+{
+  const exact = scoreOf(
+    P(['Drake', 'Taylor Swift', 'Lorde', 'Clairo', 'Mitski'], ['Die For You', 'Ribs'], 'Pop'),
+    P(['Kanye West', 'Travis Scott', 'Metro Boomin', 'Future', 'Steve Lacy'], ['Die For You', 'Mask Off'], 'Pop')
+  );
+  const decorated = scoreOf(
+    P(['Drake', 'Taylor Swift', 'Lorde', 'Clairo', 'Mitski'], ['Die For You', 'Ribs'], 'Pop'),
+    P(['Kanye West', 'Travis Scott', 'Metro Boomin', 'Future', 'Steve Lacy'],
+      ['Die For You (with Ariana Grande)', 'Mask Off'], 'Pop')
+  );
+  const gap = Math.abs(exact.pct - decorated.pct);
+  check('C8', 'decorated title scores as the same song',
+    `|${exact.pct} - ${decorated.pct}| <= 2`,
+    `${exact.pct} vs ${decorated.pct}`, gap <= 2, { exact, decorated, gap });
+}
+
   return results.slice();
 }
 
@@ -307,6 +334,7 @@ const VARIANTS = [
   { name: 'coverage',      opts: { coverage: true } },
   { name: 'damp+coverage', opts: { damp: true, coverage: true } },
   { name: '+rank',         opts: { damp: true, coverage: true, rank: true } },
+  { name: '+songnorm',     opts: { damp: true, coverage: true, rank: true, songnorm: true } },
 ];
 
 const pad = (s, n) => String(s).padEnd(n);
