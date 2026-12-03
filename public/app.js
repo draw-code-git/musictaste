@@ -116,6 +116,11 @@
     window.addEventListener('resize', debounce(function () {
       declutter(); measure();
     }, 150));
+    // Fired when something appears in the hero after load (a returning
+    // visitor's match card), so the covers move out of its way.
+    window.addEventListener('tastebuds:layout', function () {
+      requestAnimationFrame(function () { declutter(); measure(); });
+    });
     window.addEventListener('scroll', function () { dirty = true; }, { passive: true });
 
     // The headline changes width when the webfont swaps in, so re-check then.
@@ -288,9 +293,9 @@
     });
 
     // These are genuinely box-shaped, so their own rects are right.
-    ['.badge', '.searchbar'].forEach(function (sel) {
+    ['.badge', '.searchbar', '.mine'].forEach(function (sel) {
       var el = hero.querySelector(sel);
-      if (el) pushRect(el.getBoundingClientRect());
+      if (el && !el.hidden) pushRect(el.getBoundingClientRect());
     });
     Array.prototype.forEach.call(hero.querySelectorAll('.pills li'), function (li) {
       pushRect(li.getBoundingClientRect());
@@ -700,7 +705,30 @@
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
 
-  function render(d) { renderInto(panel, d); }
+  function render(d) {
+    renderInto(panel, d);
+    relayout();
+  }
+
+  // Someone who has already dropped their taste comes back for their match,
+  // not for the form. So for them the card moves to the top of the page and
+  // the form sits underneath it, instead of the card waiting below the fold.
+  var hero = document.querySelector('.hero');
+  function relayout() {
+    try { window.dispatchEvent(new Event('tastebuds:layout')); } catch (e) { /* old browser */ }
+  }
+  function putMatchFirst() {
+    if (!hero || panel.parentNode === hero) return;
+    hero.insertBefore(panel, hero.firstElementChild);
+    panel.classList.add('mine-top');
+  }
+  function showFinding() {
+    panel.innerHTML =
+      '<p class="mine-eyebrow">YOUR CLOSEST TASTE, RIGHT NOW</p>' +
+      '<p class="mine-sub mine-finding">Finding your match\u2026</p>';
+    panel.hidden = false;
+    relayout();
+  }
 
   function renderInto(panel, d) {
     if (!d || !d.found) { panel.hidden = true; return; }
@@ -951,9 +979,16 @@
   window.loadMine = function () {
     var who = recall();
     if (!who || !who.handle) return;
+    putMatchFirst();
+    showFinding();
     ask(who.handle, who.platform)
-      .then(function (res) { if (res.ok) render(res.d); })
-      .catch(function () { /* leave the page as it is */ });
+      .then(function (res) {
+        render(res.d);
+        // The handle saved in this browser is not in the pool (cleared, or
+        // typed wrong). Put the "already in?" lookup back so they can fix it.
+        if (panel.hidden && line) line.hidden = false;
+      })
+      .catch(function () { panel.hidden = true; relayout(); });
   };
 
   // Anyone who signed up before this existed has nothing in their browser, and
@@ -1005,6 +1040,7 @@
           }
           remember(handle, platform);
           hideLookup();
+          putMatchFirst();
           render(res.d);
           var panel = document.getElementById('mine');
           if (panel && panel.scrollIntoView) panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
