@@ -314,7 +314,7 @@
     var apple = (d.requests && d.requests.applemusic) || { count: 0, goal: 30, people: [] };
     var years = d.minutes.total / 60 / 24 / 365;
     add(app, add(el('div', 'nums'),
-      tile('Entries', big(tot.entries), fmt.format(tot.pending) + ' links not read yet'),
+      tile('Entries', big(tot.entries), fmt.format(d.notIn.length) + ' not in the pool yet'),
       tile('Matchable people', fmt.format(tot.matchable), tot.duplicatesFolded ? fmt.format(tot.duplicatesFolded) + ' repeat entries folded in' : 'no repeats'),
       tile('Median best match', mt.median + '%', 'average ' + mt.mean + '%'),
       tile('Each other’s #1', fmt.format(mt.mutualPairs) + ' pairs', fmt.format(mt.mutualPairs * 2) + ' people'),
@@ -325,10 +325,12 @@
     ));
 
     var nav = el('nav', 'jump');
-    [['s-matches', 'Who matched with who'], ['s-dist', 'Match strength'], ['s-mutual', 'Each other’s #1'],
+    [['s-matches', 'Who matched with who'], ['s-common-a', 'Most artists in common'], ['s-common-s', 'Most songs in common'],
+     ['s-dist', 'Match strength'], ['s-mutual', 'Each other’s #1'],
      ['s-hubs', 'Everyone’s #1'], ['s-lonely', 'Hardest to match'], ['s-artists', 'Artists'],
      ['s-bonds', 'What brings people together'], ['s-together', 'Artists that go together'],
-     ['s-songs', 'Songs & genres'], ['s-sources', 'Where people came from'], ['s-minutes', 'Minutes'], ['s-apple', 'Apple Music']]
+     ['s-songs', 'Songs & genres'], ['s-sources', 'Where people came from'], ['s-minutes', 'Minutes'], ['s-apple', 'Apple Music'],
+     ['s-notin', 'Not in the pool yet']]
       .forEach(function (j) { var a = el('a', null, j[1]); a.href = '#' + j[0]; add(nav, a); });
     add(app, nav);
 
@@ -370,6 +372,41 @@
     draw();
     add(app, add(cm, q, holder, moreBtn));
 
+    // -- most in common
+    var pairCell = function (m) { return add(el('td'), profile(m.a), document.createTextNode(' & '), profile(m.b)); };
+    var bucket = function (dist, what) {
+      var total = dist.reduce(function (x, y) { return x + y; }, 0);
+      var items = [1, 2, 3, 4, 5].map(function (k) { return { k: k, n: dist[k] }; }).filter(function (b) { return b.n > 0; });
+      var box = el('div');
+      box.style.marginTop = '18px';
+      return add(box,
+        el('p', 'note', 'Across all ' + fmt.format(total) + ' pairs' + (what === 'songs' ? ' where both people have songs' : '') + ', ' +
+          fmt.format(dist[0]) + ' (' + pct(dist[0] / Math.max(1, total)) + ') share none. The rest:'),
+        meterList(items, {
+          label: function (b) { return b.k + (b.k === 5 ? '+' : '') + ' ' + (what === 'songs' ? (b.k === 1 ? 'song' : 'songs') : (b.k === 1 ? 'artist' : 'artists')) + ' in common'; },
+          value: function (b) { return b.n; },
+          tip: function (b) { return [fmt.format(b.n) + ' pairs share ' + b.k + ' ' + what, pct(b.n / Math.max(1, total)) + ' of pairs']; },
+        }));
+    };
+    add(app, add(card('s-common-a', 'Most artists in common',
+      'The pairs who share the most artists, whether or not they are each other’s #1. Ties go to the higher match.'),
+      table(d.mostArtists, [
+        ['Pair', pairCell],
+        ['Artists', function (m) { return el('td', 'pct', m.count); }],
+        ['Match', function (m) { return el('td', 'n', m.score + '%'); }],
+        ['Which', function (m) { return m.shared.join(' · '); }],
+      ]),
+      bucket(d.inCommon.artists, 'artists')));
+    add(app, add(card('s-common-s', 'Most songs in common',
+      'The pairs who share the most top songs. Rarer than artists: two people’s top five songs almost never overlap.'),
+      table(d.mostSongs, [
+        ['Pair', pairCell],
+        ['Songs', function (m) { return el('td', 'pct', m.count); }],
+        ['Match', function (m) { return el('td', 'n', m.score + '%'); }],
+        ['Which', function (m) { return m.songs.join(' · '); }],
+      ]),
+      bucket(d.inCommon.songs, 'songs')));
+
     // -- match strength
     add(app, add(card('s-dist', 'How strong the matches are',
       'How many people have their best match in each range. Median ' + mt.median + '%. Anyone under ' + mt.floor +
@@ -381,7 +418,7 @@
         table(d.mutual.slice(0, 15), [
           ['Pair', function (m) { return add(el('td'), profile(m.a), document.createTextNode(' ⇄ '), profile(m.b)); }],
           ['Match', function (m) { return el('td', 'pct', m.score + '%'); }],
-          ['In common', function (m) { return m.shared.join(', '); }],
+          ['In common', function (m) { return m.shared.join(' · '); }],
         ])),
       add(card('s-hubs', 'Everyone’s #1', 'The people who are the closest match for the most other people.'),
         meterList(d.hubs, {
@@ -398,7 +435,7 @@
       table(d.lonely, [
         ['Person', function (p) { return profile(p); }],
         ['Best match', function (p) { return el('td', 'pct', p.best + '%'); }],
-        ['Their artists', function (p) { return p.artists.join(', '); }],
+        ['Their artists', function (p) { return p.artists.join(' · '); }],
       ])));
 
     // -- artists
@@ -483,6 +520,28 @@
       add(ca, ppl);
     } else add(ca, el('p', 'muted', 'No requests yet.'));
     add(app, ca);
+
+    // -- not in the pool yet
+    var ago = function (iso) {
+      var t = Date.parse(iso); if (!t) return '';
+      var m = Math.round((Date.now() - t) / 60000);
+      return m < 60 ? m + ' min ago' : m < 48 * 60 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago';
+    };
+    add(app, add(card('s-notin', 'Not in the pool yet',
+      fmt.format(d.notIn.length) + ' people are counted in entries but can’t be matched: their link gave us no artists. ' +
+      'Almost always that means they shared a different Wrapped slide (Top Songs, Audio Twin, My Musical Self…) instead of “Your Year in Music”. ' +
+      'Re-sharing the right slide, or uploading a screenshot of it, puts them in.'),
+      table(d.notIn.slice(0, 200), [
+        ['Person', function (p) { return profile(p); }],
+        ['When', function (p) { return el('td', 'n', ago(p.at)); }],
+        ['Their link', function (p) {
+          if (!p.link) return el('td', 'muted', '—');
+          var a = el('a', null, 'open');
+          a.href = /^https:\/\/(www\.)?spotify\.com\//.test(p.link) ? p.link : '#';
+          a.target = '_blank'; a.rel = 'noopener noreferrer';
+          return add(el('td'), a);
+        }],
+      ])));
 
     app.hidden = false;
     app.classList.remove('loading');
