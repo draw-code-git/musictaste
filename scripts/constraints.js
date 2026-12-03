@@ -190,7 +190,7 @@ function scoreOf(a, b) {
   const sharedS = pool.sharedSongs(pa, pb);
   return {
     pct, raw, shared, sharedS,
-    idf: Object.fromEntries(shared.map((s) => [s, +(pool.idf.get(require('../lib/score').norm(s)) || 0).toFixed(2)])),
+    idf: Object.fromEntries(shared.map((s) => [s, +(pool.idf.get(require('../lib/score').key(s)) || 0).toFixed(2)])),
     poolSize: pool.people.length,
   };
 }
@@ -370,21 +370,43 @@ function runAll(opts) {
   // 'Pop Rap', which silently handed the "no data" pair a matching genre and
   // made this case test the opposite of what it claims.
   const bare = (artists) => ({ artists, songs: [], genre: '' });
+  // The pair with data shares no song and no genre, so the only difference
+  // between the two pairs is whether the data is there. A shared genre would
+  // be agreement and is meant to lift a score (C5); with it here the case
+  // would test that instead.
   const both = scoreBothInOnePool(
-    P(AA, ['Die For You'], 'Pop Rap'), P(BB, ['Sicko Mode'], 'Pop Rap'),
+    P(AA, ['Die For You'], 'Pop Rap'), P(BB, ['Sicko Mode'], 'R&B'),
     bare(AA),                          bare(BB)
   );
   const withData = { pct: both.one, shared: [], sharedS: [], idf: {} };
   const withoutData = { pct: both.two, shared: [], sharedS: [], idf: {} };
-  // Directional on purpose. Having songs that do not overlap IS evidence of
-  // difference and should cost something; having no songs at all is evidence
-  // of nothing and must cost nothing. So the pair without the data must not
-  // score below the pair with it — which is exactly what failed before
-  // weights were renormalised per pair.
+  // Directional: the pair without the data must not score below the pair
+  // with it. (Songs that do not overlap now cost nothing either — top-five
+  // songs almost never overlap — so these two land level. See C10.)
   check('C9', 'absent data costs nothing',
     `${withoutData.pct} >= ${withData.pct}`,
     `${withoutData.pct} vs ${withData.pct}`, withoutData.pct >= withData.pct,
     { withData, withoutData, gap: withoutData.pct - withData.pct });
+}
+
+// --- 10. a complete entry must not lose to a sparser one ----------------------
+// Kanchi's case. She has full Wrapped data: a popular #1 artist, The Weeknd
+// at #2, five songs, a genre. Someone else with full data shares her #1 AND
+// The Weeknd, but none of her songs (normal) and not her genre. A third
+// person typed five artists and shares only her #1. Sharing two artists has
+// to beat sharing one, whatever else either of them filled in. Before, the
+// full pair paid for every song and genre they did not share and the typed
+// entry paid nothing, so the one-artist match won.
+{
+  const bare = (artists) => ({ artists, songs: [], genre: '' });
+  const KANCHI = P(['Taylor Swift', 'The Weeknd', 'Clairo', 'Mitski', 'Lorde'], ['Ribs', 'Coffee', 'Nobody'], 'Pop');
+  const both = scoreBothInOnePool(
+    KANCHI, P(['Taylor Swift', 'Lana Del Rey', 'The Weeknd', 'Frank Ocean', 'Steve Lacy'], ['Snooze', 'Bags', 'Chicago Freestyle'], 'R&B'),
+    KANCHI, bare(['Taylor Swift', 'Phoebe Bridgers', 'Japanese Breakfast', 'Beabadoobee', 'dvsn'])
+  );
+  check('C10', 'complete entry sharing 2 > typed entry sharing 1',
+    `${both.one} > ${both.two}`,
+    `${both.one} vs ${both.two}`, both.one > both.two, { full2: both.one, typed1: both.two });
 }
 
   return results.slice();

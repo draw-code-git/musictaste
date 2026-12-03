@@ -777,7 +777,9 @@
       ? 'You both have \u201c' + esc(m.sharedSongs[0]) + '\u201d in your top songs.'
       : m.hook
         ? 'Almost nobody else in the pool listed ' + esc(m.hook) + '.'
-        : 'Same corner of the map.';
+        : m.top
+          ? 'You both have ' + esc(m.top) + ' at #1.'
+          : 'Same corner of the map.';
 
     panel.innerHTML =
       '<p class="mine-eyebrow">YOUR CLOSEST TASTE, RIGHT NOW</p>' +
@@ -878,7 +880,8 @@
 
     var line = (m.sharedSongs && m.sharedSongs.length)
       ? 'You both have \u201c' + m.sharedSongs[0] + '\u201d in your top songs'
-      : (m.hook ? 'Almost nobody else listed ' + m.hook : '');
+      : m.hook ? 'Almost nobody else listed ' + m.hook
+      : m.top ? 'You both have ' + m.top + ' at #1' : '';
     if (line) {
       x.fillStyle = SOFT;
       x.font = '32px ' + SANS;

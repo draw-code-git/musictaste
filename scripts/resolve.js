@@ -25,6 +25,7 @@
  */
 
 const path = require('path');
+const { rejoinNames } = require('../lib/names');
 
 const DB_PATH = process.env.DB_PATH || path.join(__dirname, '..', 'data', 'tastebuds.db');
 const FORCE = process.argv.includes('--force');
@@ -95,10 +96,10 @@ function parseWrappedShare(html) {
 
   // Each field is bounded by the next label rather than by a full stop,
   // because names contain full stops ("J. Cole").
-  out.artists = splitNames(
+  out.artists = rejoinNames(splitNames(
     pick(/Top artists:\s*(.+?)\.\s+(?:Top songs:|Minutes listened:|Top genre:)/i, alt) ||
     pick(/Top artists:\s*(.+?)\.?\s*$/i, alt)
-  );
+  ));
   out.songs = splitNames(
     pick(/Top songs:\s*(.+?)\.\s+(?:Minutes listened:|Top genre:)/i, alt) ||
     pick(/Top songs:\s*(.+?)\.?\s*$/i, alt)
