@@ -1110,9 +1110,12 @@
   function loadVocab() {
     if (vocab) return Promise.resolve();
     return fetch('api/vocab')
-      .then(function (r) { return r.json(); })
+      .then(function (r) { if (!r.ok) throw new Error('vocab ' + r.status); return r.json(); })
       .then(function (d) {
-        vocab = Vocab.makeVocab(d.artists || []);
+        // An empty list is a failed load, not a pool with no artists in it.
+        // Treating it as loaded would mark every name on a good read unknown.
+        if (!d || !d.artists || !d.artists.length) return;
+        vocab = Vocab.makeVocab(d.artists);
         songVocab = Vocab.makeVocab(d.songs || []);
       })
       .catch(function () { /* snapping is a bonus, not a requirement */ });
@@ -1162,6 +1165,10 @@
         return Tesseract.recognize(prepped.canvas, 'eng')
           .then(function (res) { return { res: res, width: prepped.width }; });
       })
+      // The names list is what rescues a messy read. If it failed to load on
+      // the way in (a slow moment on the server), try once more now rather
+      // than give up on a card we could have read.
+      .then(function (out) { return vocab ? out : loadVocab().then(function () { return out; }); })
       .then(function (out) {
         var words = (out.res && out.res.data && out.res.data.words) || [];
         var got = YTCard.parse(words, out.width);
@@ -1212,7 +1219,7 @@
         if (sure >= 4 && artists.length >= 4) {
           say('Got it — ' + artists.map(function (a) { return a.name; }).join(', '));
           submitYT(artists.map(function (a) { return a.name; }), lastSongs);
-        } else if (sure === 0) {
+        } else if (sure === 0 && vocab) {
           // Nothing matched a name anyone in the pool has. Prefilling those
           // as a "fix anything wrong" list invites people to accept nonsense,
           // which is how five glued-together lines became somebody's artists.

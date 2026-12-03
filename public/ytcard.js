@@ -18,7 +18,7 @@
 
   // Bullets come back as @ © ® and worse, and the numbers inside them are
   // usually lost entirely.
-  const BULLET = /^[\s@©®◎●⊙•*·.\-–—()[\]{}<>|¢€$%#"'`~^]+|^\d{1,2}[.)\s]+/;
+  const BULLET = /^[\s@©®◎●⊙•*·.\-–—()[\]{}<>|¢€$%#"'`~^]+|^\d{1,2}[.)\s]+|^(?:QO|Q|O|0)\s+(?=\S)/;
 
   // Not artist names: the stats block, the footer, the app's own furniture.
   const JUNK = /^(top|artists?|songs?|minutes?|listening|time|recap|youtube|music|my|listener|alignment)\b|^\d[\d,.\s]*$|youtube\.com|\.com\/|^[^a-z0-9]*$/i;
@@ -108,6 +108,47 @@
     return best.gap >= pageWidth * 0.08 ? best.at : null;
   }
 
+  // The rows of the list itself: everything under the heading down to the
+  // first big vertical jump. The split has to come from these and nothing
+  // else. The card's artwork below the lists OCRs as noise ("4", "/", "~._")
+  // that lands right in the gap between the columns, and when the gap was
+  // measured over every word below the heading that noise closed it on some
+  // phones and the songs and artists came back glued together.
+  function listRows(rows, head, med) {
+    const out = [];
+    let prevY = head.cy, firstGap = null;
+    for (const r of rows) {
+      if (r.cy <= head.cy + med * 0.5) continue;
+      const gap = r.cy - prevY;
+      if (firstGap == null) firstGap = gap;
+      else if (gap > firstGap * 2.2) break;
+      prevY = r.cy;
+      out.push(r);
+      if (out.length >= 6) break;
+    }
+    return out;
+  }
+
+  // Per row, the widest space between neighbouring words in the middle of the
+  // page; the split is the median of those. One row read badly cannot move it.
+  function rowSplit(list, width) {
+    const mids = [];
+    for (const r of list) {
+      let best = null;
+      for (let i = 1; i < r.words.length; i++) {
+        const a = r.words[i - 1], b = r.words[i];
+        const mid = (a.x1 + b.x0) / 2;
+        if (mid < width * 0.2 || mid > width * 0.8) continue;
+        const gap = b.x0 - a.x1;
+        if (!best || gap > best.gap) best = { gap, mid };
+      }
+      if (best && best.gap >= width * 0.025) mids.push(best.mid);
+    }
+    if (mids.length < 2) return null;
+    mids.sort((a, b) => a - b);
+    return mids[Math.floor(mids.length / 2)];
+  }
+
   function textOfRow(row, lo, hi) {
     return clean(row.words.filter((w) => w.cx >= lo && w.cx < hi).map((w) => w.text).join(' '));
   }
@@ -134,15 +175,21 @@
     for (const r of rows) {
       const t = r.words.map((w) => w.text).join(' ');
       if (/top\s*artist/i.test(t.replace(/\s+/g, ' '))) {
-        const hw = r.words.filter((w) => /top|artist/i.test(w.text));
+        // Position from the word ARTISTS alone. Averaging in every TOP on the
+        // line drags it left whenever OCR also reads TOP SONGS on the same
+        // row, which put the heading on the wrong side of the split.
+        const aw = r.words.filter((w) => /artist/i.test(w.text));
+        const hw = aw.length ? aw : r.words.filter((w) => /top/i.test(w.text));
         head = { cy: r.cy, cx: hw.reduce((s, w) => s + w.cx, 0) / hw.length };
         break;
       }
     }
     if (!head) return { artists: [], songs: [], found: false, note: 'no TOP ARTISTS heading' };
 
-    const below = rows.filter((r) => r.cy > head.cy + med * 0.5).flatMap((r) => r.words);
-    const split = columnSplit(below, width);
+    const list = listRows(rows, head, med);
+    const sane = (x) => x != null && Math.abs(x - head.cx) > width * 0.08 ? x : null;
+    let split = sane(rowSplit(list, width));
+    if (split == null) split = sane(columnSplit(list.flatMap((r) => r.words), width));
 
     const artistSide = split == null ? [-Infinity, Infinity]
       : (head.cx >= split ? [split, Infinity] : [-Infinity, split]);
@@ -176,9 +223,12 @@
     // If the split failed, each "artist" is a song and an artist glued
     // together by whatever the bullet turned into. Those names match nobody,
     // and submitting them looks like success and behaves like nothing.
-    const joined = artists.filter(looksJoined).length;
-    if (artists.length && joined >= Math.ceil(artists.length / 2)) {
-      const rescued = splitJoinedRows(artists);
+    const songRows = column(songSide, 5);
+    const gluedA = artists.length && artists.filter(looksJoined).length >= Math.ceil(artists.length / 2);
+    const gluedS = songRows.length >= 3 && songRows.filter(looksJoined).length >= Math.ceil(songRows.length / 2);
+    if (gluedA || gluedS) {
+      const glued = gluedA ? artists : songRows;
+      const rescued = splitJoinedRows(glued);
       if (rescued && rescued.artists.filter(looksJoined).length === 0) {
         return {
           artists: rescued.artists,
@@ -187,7 +237,7 @@
           note: 'split on the bullet',
         };
       }
-      return { artists: [], songs: [], found: false, note: 'columns did not separate', raw: artists };
+      return { artists: [], songs: [], found: false, note: 'columns did not separate', raw: glued };
     }
 
     return {
