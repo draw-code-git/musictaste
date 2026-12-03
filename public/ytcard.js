@@ -188,9 +188,17 @@
       const k = ws.findIndex((w) => labelRe.test(w.text));
       if (k < 0) continue;
       const lead = k > 0 && firstRe && firstRe.test(ws[k - 1].text) ? ws[k - 1] : ws[k];
-      const next = rows[i + 1];
-      if (next.cy - rows[i].cy > med * 4) return '';
-      return clean(pickRun(runs(next.words, med), lead.x0).map((w) => w.text).join(' '));
+      // The value is the first row below that has something starting right
+      // under the label. Rows with nothing there are skipped: in a phone
+      // screenshot the next slide's big "Th" sits between "Top Genre" and
+      // "Pop Rap" on a row of its own, and was read as the genre.
+      for (let j = i + 1; j < rows.length && rows[j].cy - rows[i].cy <= med * 5; j++) {
+        const run = pickRun(runs(rows[j].words, med), lead.x0);
+        if (run.length && Math.abs(run[0].x0 - lead.x0) <= med * 4) {
+          return clean(run.map((w) => w.text).join(' '));
+        }
+      }
+      return '';
     }
     return '';
   }
