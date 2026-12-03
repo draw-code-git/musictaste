@@ -15,7 +15,7 @@ const express = require('express');
 const path = require('path');
 
 const { getDb, USE_PG, DB_PATH } = require('./lib/db');
-const { me, stats, submit, exportCsv, resolveAll, growth, vocab, requestCount, requestFeature } = require('./lib/handlers');
+const { me, stats, submit, exportCsv, resolveAll, growth, vocab, requestCount, requestFeature, insights } = require('./lib/handlers');
 
 const PORT = process.env.PORT || 3000;
 const ADMIN_KEY = process.env.ADMIN_KEY || 'change-me';
@@ -32,6 +32,12 @@ app.get('/api/stats', async (_req, res) => {
 
 app.get('/api/me', async (req, res) => {
   const r = await me(req.query);
+  res.set('Cache-Control', 'no-store');
+  res.status(r.status).json(r.json);
+});
+
+app.get('/api/insights', async (req, res) => {
+  const r = await insights(req.get('x-admin-key') || req.query.key);
   res.set('Cache-Control', 'no-store');
   res.status(r.status).json(r.json);
 });

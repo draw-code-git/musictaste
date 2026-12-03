@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tastebuds — stats</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="styles.css?v=9">
+<style>
+  .st { max-width: 1080px; margin: 0 auto; padding: 36px 20px 90px; position: relative; z-index: 3; }
+  .st h1 { font-family: var(--serif); font-weight: 400; font-size: clamp(32px, 5vw, 46px); margin: 6px 0 4px; }
+  .st .sub { color: var(--ink-soft); font-size: 15px; margin: 0 0 24px; line-height: 1.45; }
+  .back { font-size: 14.5px; color: var(--ink-soft); text-decoration: none; }
+  .bar-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .refresh { font: 500 14px var(--sans); border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 7px 14px; cursor: pointer; color: var(--ink); }
+
+  .keyform { max-width: 420px; background: var(--card); border-radius: 18px; box-shadow: var(--shadow-md); padding: 22px; }
+  .keyform label { display: block; font-size: 14px; color: var(--ink-soft); margin-bottom: 8px; }
+  .keyform .row { display: flex; gap: 8px; }
+  .keyform input { flex: 1; min-width: 0; font: 15px var(--sans); padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+  .keyform button { font: 500 15px var(--sans); border: 0; background: var(--ink); color: #fff; border-radius: 10px; padding: 10px 16px; cursor: pointer; }
+  .err { color: #a32a1c; font-size: 14px; margin: 10px 0 0; }
+
+  .nums { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 0 0 18px; }
+  .num { background: var(--card); border-radius: 16px; box-shadow: var(--shadow-sm); padding: 14px 16px; }
+  .num .label { display: block; font-size: 13px; color: var(--ink-soft); margin-bottom: 4px; }
+  .num .value { display: block; font: 600 28px/1.15 var(--sans); color: var(--ink); }
+  .num .hint { display: block; font-size: 12.5px; color: var(--ink-soft); margin-top: 3px; }
+
+  .jump { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 22px; }
+  .jump a { font-size: 13.5px; color: var(--ink); text-decoration: none; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; }
+
+  .card { background: var(--card); border-radius: 20px; box-shadow: var(--shadow-md); padding: 20px 20px 16px; margin: 0 0 16px; scroll-margin-top: 16px; min-width: 0; }
+  .card h2 { font-family: var(--serif); font-weight: 400; font-size: 26px; margin: 0 0 4px; }
+  .card .note { color: var(--ink-soft); font-size: 14px; margin: 0 0 14px; line-height: 1.45; }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin: 0 0 16px; }
+  .grid2 > .card { margin: 0; }
+  .card .grid2 { margin: 0; }
+  @media (max-width: 820px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+
+  /* who matched with who */
+  .search { width: 100%; max-width: 360px; font: 15px var(--sans); padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; margin: 0 0 12px; }
+  .tablewrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table.t { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+  .t th { text-align: left; font-weight: 600; font-size: 12.5px; color: var(--ink-soft); padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .t td { padding: 9px 8px; border-bottom: 1px solid #eef1f4; vertical-align: top; }
+  .t td.n { font-variant-numeric: tabular-nums; color: var(--ink-soft); width: 1%; white-space: nowrap; }
+  .t td.pct { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; width: 1%; }
+  .t a { color: var(--ink); text-decoration: none; border-bottom: 1px solid rgba(232, 80, 58, .35); }
+  .pf { white-space: nowrap; }
+  .pf-plat { color: var(--ink-soft); font-size: 12px; margin-left: 4px; }
+  .t td.dir { color: var(--ink-soft); width: 1%; padding-left: 0; padding-right: 0; text-align: center; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chip { background: #f1f3f6; border-radius: 999px; padding: 2px 9px; font-size: 13px; white-space: nowrap; }
+  .tag { display: inline-block; font-size: 12px; border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; margin: 0 4px 3px 0; color: var(--ink-soft); white-space: nowrap; }
+  .more { font: 500 14px var(--sans); border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 8px 16px; cursor: pointer; margin-top: 12px; }
+
+  /* meter list: a name, a bar and a figure per row, bars on one scale */
+  .ml { display: flex; flex-direction: column; gap: 7px; }
+  .mr { display: grid; grid-template-columns: minmax(96px, 36%) minmax(0, 1fr) 3.2em; grid-template-areas: "nm track fig"; column-gap: 12px; align-items: center; }
+  .mr .nm { grid-area: nm; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .mr .nm small { color: var(--ink-soft); font-size: 12.5px; }
+  .mr .track { grid-area: track; height: 12px; outline: none; border-radius: 0 4px 4px 0; }
+  .mr .track:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--accent); }
+  .mr .fill { height: 12px; background: var(--accent); border-radius: 0 4px 4px 0; min-width: 2px; }
+  .mr .track:hover .fill, .mr .track:focus .fill { filter: brightness(1.1); }
+  .mr .fig { grid-area: fig; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--ink); text-align: right; white-space: nowrap; }
+  @media (max-width: 560px) {
+    .ml { gap: 10px; }
+    .mr { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "nm fig" "track track"; row-gap: 4px; }
+  }
+
+  /* who matched with who, on a phone: each match a two-line card, not a wide table */
+  @media (max-width: 640px) {
+    .t.mt thead { display: none; }
+    .t.mt tr { display: grid; grid-template-columns: auto auto auto minmax(0, 1fr) auto; column-gap: 6px; row-gap: 6px; padding: 11px 0; border-bottom: 1px solid #eef1f4; align-items: baseline; }
+    .t.mt td { border: 0; padding: 0; width: auto; }
+    .t.mt td.c-chips, .t.mt td.c-tags { grid-column: 1 / -1; }
+    .t.mt td.c-tags:empty { display: none; }
+    .t.mt td.c-pct { text-align: right; }
+  }
+
+  .hist { min-height: 220px; }
+  .hist svg { display: block; font-family: var(--sans); }
+  .tip { position: fixed; z-index: 50; pointer-events: none; background: #16161a; color: #fff; border-radius: 10px; padding: 8px 11px; font-size: 13px; line-height: 1.35; box-shadow: 0 6px 20px rgba(0,0,0,.18); max-width: 280px; }
+  .tip b { font-size: 15px; display: block; font-weight: 600; }
+  .tip span { color: #cfd3da; }
+  .muted { color: var(--ink-soft); }
+  .loading { opacity: .5; transition: opacity .2s; }
+  .ppl { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+</style>
+</head>
+<body>
+<main class="st">
+  <a class="back" href="/">← back to the site</a>
+  <div class="bar-top">
+    <h1>Stats</h1>
+    <button type="button" class="refresh" id="refresh" hidden>Refresh</button>
+  </div>
+  <p class="sub" id="sub">Only for you: this page needs your admin key.</p>
+
+  <form class="keyform" id="keyForm" hidden autocomplete="off">
+    <label for="key">Admin key</label>
+    <div class="row">
+      <input id="key" type="password" required>
+      <button type="submit">Open</button>
+    </div>
+    <p class="err" id="keyErr" hidden></p>
+  </form>
+
+  <div id="app" hidden></div>
+</main>
+<div class="tip" id="tip" role="tooltip" hidden></div>
+
+<script>
+(function () {
+  var KEY = 'tastebuds.adminKey';
+  var app = document.getElementById('app');
+  var sub = document.getElementById('sub');
+  var form = document.getElementById('keyForm');
+  var keyErr = document.getElementById('keyErr');
+  var refreshBtn = document.getElementById('refresh');
+  var tip = document.getElementById('tip');
+  var fmt = new Intl.NumberFormat('en');
+  var data = null;
+
+  // Every name on this page came from a user, so it only ever goes in as text.
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = String(text);
+    return e;
+  }
+  function add(parent) {
+    for (var i = 1; i < arguments.length; i++) if (arguments[i]) parent.appendChild(arguments[i]);
+    return parent;
+  }
+  function pct(x) { return (Math.round(x * 1000) / 10) + '%'; }
+  function profile(p) {
+    var a = el('a', null, '@' + p.handle);
+    a.href = (p.platform === 'instagram' ? 'https://instagram.com/' : 'https://x.com/') + encodeURIComponent(p.handle);
+    a.target = '_blank';
+    a.rel = 'noopener';
+    return add(el('span', 'pf'), a, el('span', 'pf-plat', p.platform === 'instagram' ? 'IG' : 'X'));
+  }
+  function card(id, title, note) {
+    var c = el('section', 'card');
+    if (id) c.id = id;
+    add(c, el('h2', null, title));
+    if (note) add(c, el('p', 'note', note));
+    return c;
+  }
+  function pair(a, b) { return add(el('div', 'grid2'), a, b); }
+
+  // ------------------------------------------------------------ tooltip
+  // Enhances only: every number here is also printed on the page.
+  function showTip(target, lines) {
+    tip.textContent = '';
+    add(tip, el('b', null, lines[0]), lines[1] ? el('span', null, lines[1]) : null);
+    tip.hidden = false;
+    var r = target.getBoundingClientRect();
+    var x = Math.min(window.innerWidth - tip.offsetWidth - 8, Math.max(8, r.left + r.width / 2 - tip.offsetWidth / 2));
+    var y = r.top - tip.offsetHeight - 8;
+    if (y < 8) y = r.bottom + 8;
+    tip.style.left = x + 'px';
+    tip.style.top = y + 'px';
+  }
+  function hideTip() { tip.hidden = true; }
+  function hover(node, lines) {
+    node.setAttribute('tabindex', '0');
+    node.setAttribute('aria-label', lines.join('. '));
+    node.addEventListener('pointerenter', function () { showTip(node, lines); });
+    node.addEventListener('pointerleave', hideTip);
+    node.addEventListener('focus', function () { showTip(node, lines); });
+    node.addEventListener('blur', hideTip);
+  }
+  window.addEventListener('scroll', hideTip, { passive: true });
+
+  function meterList(items, o) {
+    var box = el('div', 'ml');
+    var max = Math.max.apply(null, items.map(o.value).concat([1]));
+    items.forEach(function (d) {
+      var row = el('div', 'mr');
+      var nm = el('div', 'nm');
+      add(nm, document.createTextNode(o.label(d)));
+      var s = o.small ? o.small(d) : '';
+      if (s) add(nm, document.createTextNode(' '), el('small', null, s));
+      nm.title = o.label(d) + (s ? ' · ' + s : '');
+      var fill = el('div', 'fill');
+      fill.style.width = (100 * o.value(d) / max) + '%';
+      var track = add(el('div', 'track'), fill);
+      hover(track, o.tip(d));
+      add(box, add(row, nm, track, el('div', 'fig', fmt.format(o.value(d)))));
+    });
+    if (!items.length) add(box, el('div', 'muted', 'Nothing yet.'));
+    return box;
+  }
+
+  // ------------------------------------------------------------ histogram
+  // Drawn at the width it actually has (not scaled), so text stays 12px and
+  // columns stay thin on a phone and on a wide screen alike.
+  function histogram(bins) {
+    var wrap = el('div', 'hist');
+    function draw() {
+      var W = Math.max(280, Math.round(wrap.clientWidth || 600));
+      var narrow = W < 520;
+      var H = 220, L = 40, R = 6, T = 22, B = narrow ? 44 : 30;
+      var NS = 'http://www.w3.org/2000/svg';
+      var svg = document.createElementNS(NS, 'svg');
+      svg.setAttribute('width', W);
+      svg.setAttribute('height', H);
+      svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+      svg.setAttribute('role', 'img');
+      svg.setAttribute('aria-label', 'How many people have their best match in each range of scores');
+      var max = Math.max.apply(null, bins.map(function (b) { return b.count; }).concat([1]));
+      var raw = max / 4, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+      var step = Math.max(1, [1, 2, 5, 10].map(function (m) { return m * mag; }).filter(function (x) { return x >= raw; })[0] || mag * 10);
+      var top = Math.ceil(max / step) * step;
+      var y = function (v) { return T + (H - T - B) * (1 - v / top); };
+      function mk(tag, attrs, txt) {
+        var nd = document.createElementNS(NS, tag);
+        for (var k in attrs) nd.setAttribute(k, attrs[k]);
+        if (txt != null) nd.textContent = txt;
+        svg.appendChild(nd);
+        return nd;
+      }
+      for (var v = 0; v <= top; v += step) {
+        mk('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: v === 0 ? '#cfd5dc' : '#eef1f4', 'stroke-width': 1 });
+        mk('text', { x: L - 8, y: y(v) + 4, 'text-anchor': 'end', 'font-size': 12, fill: '#5c6068' }, fmt.format(v));
+      }
+      var slot = (W - L - R) / bins.length, bw = Math.max(6, Math.min(24, slot - 8));
+      var peak = bins.reduce(function (a, b) { return b.count > a.count ? b : a; }, bins[0]);
+      bins.forEach(function (b, i) {
+        var cx = L + i * slot + slot / 2, x = cx - bw / 2, yt = y(b.count), y0 = y(0);
+        if (b.count > 0) {
+          var r = Math.min(4, y0 - yt);
+          mk('path', {
+            d: 'M' + x + ',' + y0 + 'V' + (yt + r) + 'Q' + x + ',' + yt + ' ' + (x + r) + ',' + yt +
+               'H' + (x + bw - r) + 'Q' + (x + bw) + ',' + yt + ' ' + (x + bw) + ',' + (yt + r) + 'V' + y0 + 'Z',
+            fill: '#e8503a'
+          });
+        }
+        var hit = mk('rect', { x: L + i * slot, y: T, width: slot, height: H - T - B, fill: 'transparent' });
+        hover(hit, [fmt.format(b.count) + (b.count === 1 ? ' person' : ' people'), 'best match ' + b.from + '–' + b.to + '%']);
+        mk('text', { x: cx, y: H - B + 18, 'text-anchor': 'middle', 'font-size': 12, fill: '#5c6068' }, narrow ? String(b.from) : b.from + '–' + b.to + '%');
+        if (b === peak && b.count > 0) {
+          mk('text', { x: cx, y: yt - 7, 'text-anchor': 'middle', 'font-size': 12.5, 'font-weight': 600, fill: '#16161a' }, fmt.format(b.count));
+        }
+      });
+      if (narrow) mk('text', { x: L + (W - L - R) / 2, y: H - 6, 'text-anchor': 'middle', 'font-size': 12, fill: '#5c6068' }, 'best match, % (each column is a range of ten)');
+      wrap.textContent = '';
+      wrap.appendChild(svg);
+    }
+    var t = null, lastW = 0;
+    window.addEventListener('resize', function () {
+      clearTimeout(t);
+      t = setTimeout(function () { if (wrap.isConnected && Math.abs(wrap.clientWidth - lastW) > 4) { lastW = wrap.clientWidth; draw(); } }, 150);
+    });
+    requestAnimationFrame(function () { lastW = wrap.clientWidth; draw(); });
+    return wrap;
+  }
+
+  // ------------------------------------------------------------ tables
+  var compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
+  function big(v) { return v >= 100000 ? compact.format(v) : fmt.format(v); }
+  function tile(label, value, hint) {
+    return add(el('div', 'num'), el('span', 'label', label), el('span', 'value', value), hint ? el('span', 'hint', hint) : null);
+  }
+
+  function table(rows, cols, cls) {
+    var t = el('table', 't' + (cls ? ' ' + cls : ''));
+    var head = el('tr');
+    cols.forEach(function (c) { add(head, el('th', null, c[0])); });
+    add(t, add(el('thead'), head));
+    var body = el('tbody');
+    rows.forEach(function (row, i) {
+      var tr = el('tr');
+      cols.forEach(function (c) {
+        var v = c[1](row, i);
+        var td = v instanceof Node && v.tagName === 'TD' ? v : add(el('td'), v instanceof Node ? v : document.createTextNode(String(v)));
+        if (c[2]) td.classList.add(c[2]);
+        add(tr, td);
+      });
+      add(body, tr);
+    });
+    add(t, body);
+    if (!rows.length) add(body, add(el('tr'), el('td', 'muted', 'Nothing yet.')));
+    return add(el('div', 'tablewrap'), t);
+  }
+
+  function chipsFor(m) {
+    var c = el('div', 'chips');
+    m.shared.forEach(function (a) { add(c, el('span', 'chip', a)); });
+    if (m.sharedSongs && m.sharedSongs.length) add(c, el('span', 'chip', '♪ ' + m.sharedSongs[0]));
+    return c;
+  }
+  function tagsFor(m) {
+    var td = el('td');
+    if (m.mutual) add(td, el('span', 'tag', 'mutual'));
+    if (m.top) add(td, el('span', 'tag', 'same #1'));
+    if (m.crossApp) add(td, el('span', 'tag', 'Spotify × YouTube'));
+    return td;
+  }
+
+  // ------------------------------------------------------------ the page
+  function render(d) {
+    data = d;
+    app.textContent = '';
+    var tot = d.totals, mt = d.matching;
+    sub.textContent = 'Worked out live from the database at ' + new Date(d.generatedAt).toLocaleTimeString() +
+      ' (' + fmt.format(tot.pairsScored) + ' pairs scored in ' + fmt.format(d.computeMs) + ' ms). ' +
+      'Every percentage is the one those people see on their own match card.';
+
+    var apple = (d.requests && d.requests.applemusic) || { count: 0, goal: 30, people: [] };
+    var years = d.minutes.total / 60 / 24 / 365;
+    add(app, add(el('div', 'nums'),
+      tile('Entries', big(tot.entries), fmt.format(tot.pending) + ' links not read yet'),
+      tile('Matchable people', fmt.format(tot.matchable), tot.duplicatesFolded ? fmt.format(tot.duplicatesFolded) + ' repeat entries folded in' : 'no repeats'),
+      tile('Median best match', mt.median + '%', 'average ' + mt.mean + '%'),
+      tile('Each other’s #1', fmt.format(mt.mutualPairs) + ' pairs', fmt.format(mt.mutualPairs * 2) + ' people'),
+      tile('Under the ' + mt.floor + '% floor', fmt.format(mt.belowFloor), 'shown “no one close enough”'),
+      tile('Different artists', fmt.format(d.uniqueArtists), fmt.format(d.onlyOne) + ' listed by one person'),
+      tile('Minutes listened', big(d.minutes.total), years >= 1 ? 'about ' + years.toFixed(1) + ' years of music' : 'from ' + fmt.format(d.minutes.people) + ' people'),
+      tile('Apple Music asks', apple.count + ' / ' + apple.goal, apple.count >= apple.goal ? 'time to build it' : (apple.goal - apple.count) + ' to go')
+    ));
+
+    var nav = el('nav', 'jump');
+    [['s-matches', 'Who matched with who'], ['s-dist', 'Match strength'], ['s-mutual', 'Each other’s #1'],
+     ['s-hubs', 'Everyone’s #1'], ['s-lonely', 'Hardest to match'], ['s-artists', 'Artists'],
+     ['s-bonds', 'What brings people together'], ['s-together', 'Artists that go together'],
+     ['s-songs', 'Songs & genres'], ['s-sources', 'Where people came from'], ['s-minutes', 'Minutes'], ['s-apple', 'Apple Music']]
+      .forEach(function (j) { var a = el('a', null, j[1]); a.href = '#' + j[0]; add(nav, a); });
+    add(app, nav);
+
+    // -- who matched with who
+    var cm = card('s-matches', 'Who matched with who',
+      'Everyone’s #1 match right now, strongest first. ⇄ means they are each other’s #1; → means the first person’s #1 is the second, but not the other way round.');
+    var q = el('input', 'search');
+    q.type = 'search';
+    q.placeholder = 'Search a handle or an artist';
+    var holder = el('div');
+    var moreBtn = el('button', 'more');
+    moreBtn.type = 'button';
+    var shown = 50;
+    function filtered() {
+      var s = q.value.trim().toLowerCase().replace(/^@/, '');
+      if (!s) return d.matches;
+      return d.matches.filter(function (m) {
+        return m.a.handle.toLowerCase().indexOf(s) >= 0 || m.b.handle.toLowerCase().indexOf(s) >= 0 ||
+          m.shared.some(function (a) { return a.toLowerCase().indexOf(s) >= 0; });
+      });
+    }
+    function draw() {
+      var list = filtered();
+      holder.textContent = '';
+      add(holder, table(list.slice(0, shown), [
+        ['#', function (m, i) { return el('td', 'n', i + 1); }, 'c-n'],
+        ['Person', function (m) { return profile(m.a); }, 'c-a'],
+        ['', function (m) { var td = el('td', 'dir', m.mutual ? '⇄' : '→'); td.title = m.mutual ? 'each other’s #1' : 'one way'; return td; }, 'c-dir'],
+        ['#1 match', function (m) { return profile(m.b); }, 'c-b'],
+        ['Match', function (m) { return el('td', 'pct', m.score + '%'); }, 'c-pct'],
+        ['In common', chipsFor, 'c-chips'],
+        ['', tagsFor, 'c-tags'],
+      ], 'mt'));
+      moreBtn.hidden = list.length <= shown;
+      moreBtn.textContent = 'Show all ' + fmt.format(list.length);
+    }
+    q.addEventListener('input', function () { shown = 50; draw(); });
+    moreBtn.addEventListener('click', function () { shown = Infinity; draw(); });
+    draw();
+    add(app, add(cm, q, holder, moreBtn));
+
+    // -- match strength
+    add(app, add(card('s-dist', 'How strong the matches are',
+      'How many people have their best match in each range. Median ' + mt.median + '%. Anyone under ' + mt.floor +
+      '% sees “no one close enough yet” instead of a name.'), histogram(mt.bins)));
+
+    // -- mutual + hubs
+    add(app, pair(
+      add(card('s-mutual', 'Each other’s #1', fmt.format(mt.mutualPairs) + ' pairs where both people got each other. The strongest:'),
+        table(d.mutual.slice(0, 15), [
+          ['Pair', function (m) { return add(el('td'), profile(m.a), document.createTextNode(' ⇄ '), profile(m.b)); }],
+          ['Match', function (m) { return el('td', 'pct', m.score + '%'); }],
+          ['In common', function (m) { return m.shared.join(', '); }],
+        ])),
+      add(card('s-hubs', 'Everyone’s #1', 'The people who are the closest match for the most other people.'),
+        meterList(d.hubs, {
+          label: function (h) { return '@' + h.handle; },
+          small: function (h) { return h.artists.slice(0, 2).join(', '); },
+          value: function (h) { return h.count; },
+          tip: function (h) { return ['@' + h.handle + ' is the #1 match for ' + h.count + (h.count === 1 ? ' person' : ' people'), h.artists.join(', ')]; },
+        }))
+    ));
+
+    // -- hardest to match
+    add(app, add(card('s-lonely', 'Hardest to match',
+      'The people whose best match is the weakest. Usually a rare taste, or only a few artists to go on.'),
+      table(d.lonely, [
+        ['Person', function (p) { return profile(p); }],
+        ['Best match', function (p) { return el('td', 'pct', p.best + '%'); }],
+        ['Their artists', function (p) { return p.artists.join(', '); }],
+      ])));
+
+    // -- artists
+    add(app, pair(
+      add(card('s-artists', 'Most listed artists', 'People with them anywhere in their top 5, out of ' + fmt.format(tot.matchable) + '.'),
+        meterList(d.artists.slice(0, 25), {
+          label: function (a) { return a.name; },
+          value: function (a) { return a.count; },
+          tip: function (a) { return [a.name + ': ' + fmt.format(a.count) + ' people', pct(a.share) + ' of the pool · #1 for ' + a.number1 + ' · average position ' + a.avgRank]; },
+        })),
+      add(card('s-number1', 'Most #1s', 'People with them as their top artist.'),
+        meterList(d.number1s, {
+          label: function (a) { return a.name; },
+          value: function (a) { return a.count; },
+          tip: function (a) { return [a.name + ' is #1 for ' + a.count, 'listed by ' + a.listedBy + ' people in all']; },
+        }))
+    ));
+
+    // -- bonds + together
+    add(app, pair(
+      add(card('s-bonds', 'What brings people together', 'The artists most often shared between someone and their #1 match.'),
+        meterList(d.bonds, {
+          label: function (a) { return a.name; },
+          value: function (a) { return a.count; },
+          tip: function (a) { return [a.name + ' is in ' + a.count + ' people’s #1 match', 'listed by ' + a.listedBy + ' people']; },
+        })),
+      add(card('s-together', 'Artists that go together',
+        'Pairs that turn up in the same top 5 most often. “vs chance” is how many times more often than if lists were random.'),
+        table(d.together, [
+          ['Pair', function (p) { return p.a + ' + ' + p.b; }],
+          ['People', function (p) { return el('td', 'pct', fmt.format(p.count)); }],
+          ['vs chance', function (p) { return el('td', 'n', p.lift + '×'); }],
+        ]))
+    ));
+
+    // -- songs + genres
+    add(app, pair(
+      add(card('s-songs', 'Most listed songs', fmt.format(d.uniqueSongs) + ' different songs in all.'),
+        meterList(d.songs.slice(0, 20), {
+          label: function (s) { return s.name; },
+          value: function (s) { return s.count; },
+          tip: function (s) { return [s.name + ': ' + fmt.format(s.count) + ' people', pct(s.share) + ' of the pool']; },
+        })),
+      add(card('s-genres', 'Top genres', 'Spotify’s top genre, from the ' + fmt.format(d.withGenre) + ' people who have one.'),
+        meterList(d.genres, {
+          label: function (g) { return g.name; },
+          value: function (g) { return g.count; },
+          tip: function (g) { return [g.name + ': ' + fmt.format(g.count) + ' people', pct(g.share) + ' of those with a genre']; },
+        }))
+    ));
+
+    // -- where people came from
+    var SRC = { spotify: 'Spotify link', spotifycard: 'Spotify screenshot', ytmusic: 'YouTube Music card', typed: 'Typed artists' };
+    var srcItems = Object.keys(tot.bySource).map(function (k) { return { name: SRC[k] || k, count: tot.bySource[k] }; })
+      .sort(function (a, b) { return b.count - a.count; });
+    var platItems = Object.keys(tot.byPlatform).map(function (k) { return { name: k === 'instagram' ? 'Instagram' : 'X', count: tot.byPlatform[k] }; })
+      .sort(function (a, b) { return b.count - a.count; });
+    var share = function (s) { return [s.name + ': ' + fmt.format(s.count), pct(s.count / tot.entries) + ' of entries']; };
+    add(app, add(card('s-sources', 'Where people came from',
+      fmt.format(mt.crossApp) + ' people’s #1 match is on the other app (Spotify × YouTube Music).'),
+      pair(
+        add(el('div'), el('p', 'note', 'How they got in'),
+          meterList(srcItems, { label: function (s) { return s.name; }, value: function (s) { return s.count; }, tip: share })),
+        add(el('div'), el('p', 'note', 'Handle they gave'),
+          meterList(platItems, { label: function (s) { return s.name; }, value: function (s) { return s.count; }, tip: share }))
+      )));
+
+    // -- minutes
+    add(app, add(card('s-minutes', 'Biggest listeners', 'Minutes listened this year, from the ' + fmt.format(d.minutes.people) +
+      ' people whose Wrapped gave a number. Median ' + fmt.format(d.minutes.median) + ' minutes.'),
+      meterList(d.minutes.top, {
+        label: function (p) { return '@' + p.handle; },
+        value: function (p) { return p.minutes; },
+        tip: function (p) { return ['@' + p.handle + ': ' + fmt.format(p.minutes) + ' minutes', 'about ' + Math.round(p.minutes / 60 / 24) + ' days of music, nonstop']; },
+      })));
+
+    // -- apple music
+    var ca = card('s-apple', 'Apple Music requests', apple.count + ' of ' + apple.goal + ' so far. These are the people to tell if it gets built.');
+    if (apple.people && apple.people.length) {
+      var ppl = el('div', 'ppl');
+      apple.people.forEach(function (p) { add(ppl, profile(p)); });
+      add(ca, ppl);
+    } else add(ca, el('p', 'muted', 'No requests yet.'));
+    add(app, ca);
+
+    app.hidden = false;
+    app.classList.remove('loading');
+    refreshBtn.hidden = false;
+  }
+
+  // ------------------------------------------------------------ loading
+  function load(key) {
+    if (data) app.classList.add('loading');
+    refreshBtn.disabled = true;
+    return fetch('api/insights', { headers: { 'x-admin-key': key }, cache: 'no-store' })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, status: r.status, d: d }; }); })
+      .then(function (res) {
+        refreshBtn.disabled = false;
+        if (!res.ok) {
+          app.classList.remove('loading');
+          if (res.status === 403) { try { localStorage.removeItem(KEY); } catch (e) {} }
+          sub.textContent = 'Only for you: this page needs your admin key.';
+          form.hidden = false;
+          keyErr.textContent = (res.d && res.d.error) || 'Could not load.';
+          keyErr.hidden = false;
+          return;
+        }
+        try { localStorage.setItem(KEY, key); } catch (e) {}
+        form.hidden = true;
+        render(res.d);
+      })
+      .catch(function () {
+        refreshBtn.disabled = false;
+        app.classList.remove('loading');
+        form.hidden = false;
+        keyErr.textContent = 'Could not reach the server.';
+        keyErr.hidden = false;
+      });
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    keyErr.hidden = true;
+    sub.textContent = 'Working it out…';
+    load(document.getElementById('key').value.trim());
+  });
+  refreshBtn.addEventListener('click', function () {
+    var k = null;
+    try { k = localStorage.getItem(KEY); } catch (e) {}
+    if (k) load(k);
+  });
+
+  var saved = null;
+  try { saved = localStorage.getItem(KEY); } catch (e) {}
+  if (saved) { sub.textContent = 'Working it out…'; load(saved); }
+  else form.hidden = false;
+})();
+</script>
+</body>
+</html>

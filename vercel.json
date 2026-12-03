@@ -26,6 +26,9 @@
   "functions": {
     "api/resolve.js": {
       "maxDuration": 10
+    },
+    "api/insights.js": {
+      "maxDuration": 10
     }
   }
 }
