@@ -571,7 +571,9 @@ html, body {
 }
 .src-opt.is-on { background: var(--ink); border-color: var(--ink); color: #fff; }
 
-.yt { max-width: min(640px, 100%); margin: 0 auto; }
+/* The same 44px the search bar sits below the toggle, so swapping paths
+   doesn't shift the layout or glue the upload to the pills. */
+.yt { max-width: min(640px, 100%); margin: 44px auto 0; }
 .yt-drop {
   display: flex; align-items: center; justify-content: center; gap: 12px;
   background: #fff; border-radius: 999px; padding: 18px 22px;
@@ -617,4 +619,11 @@ html, body {
   width: 100%; margin-top: 14px; border: 0; cursor: pointer; border-radius: 999px;
   background: var(--ink); color: #fff; padding: 13px;
   font-family: var(--sans); font-size: 15.5px; font-weight: 500;
+}
+
+/* The search bar tightens to 32px below 820px, so the upload panel has to as
+   well or swapping paths shifts the page. This has to come after the .yt rule
+   above: same specificity, so whichever is written last wins. */
+@media (max-width: 820px) {
+  .yt { margin-top: 32px; }
 }
