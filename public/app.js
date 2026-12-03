@@ -1065,8 +1065,10 @@
     // The "get your Wrapped" prompt is Spotify's; YouTube people need theirs.
     var secS = document.getElementById('secSpotify');
     var secY = document.getElementById('secYt');
+    var hintS = document.getElementById('spotifyHint');
     if (secS) secS.hidden = yt;
     if (secY) secY.hidden = !yt;
+    if (hintS) hintS.hidden = yt;
     if (yt) loadVocab();
   });
 
