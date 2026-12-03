@@ -23,6 +23,25 @@
   // Not artist names: the stats block, the footer, the app's own furniture.
   const JUNK = /^(top|artists?|songs?|minutes?|listening|time|recap|youtube|music|my|listener|alignment)\b|^\d[\d,.\s]*$|youtube\.com|\.com\/|^[^a-z0-9]*$/i;
 
+
+  // Last resort when the geometry will not separate the columns — which
+  // happens if the OCR reports boxes per line rather than per word, so every
+  // box spans both columns and there is no gap to find. The bullet between
+  // the two lists survives as @ © ® € or a bare O, so the text can be cut
+  // where the geometry could not: "Often (Kygo Remix) © The Weeknd".
+  const SEP = /\s+[@©®◎●⊙€O0]{1,3}\s+/;
+
+  function splitJoinedRows(rows) {
+    const left = [], right = [];
+    for (const row of rows) {
+      const parts = String(row).split(SEP).map((t) => t.trim()).filter(Boolean);
+      if (parts.length < 2) return null;          // not actually a joined row
+      right.push(parts[parts.length - 1]);        // artists are the right column
+      left.push(parts.slice(0, -1).join(' '));    // songs are everything before
+    }
+    return { artists: right, songs: left };
+  }
+
   const clean = (s) => String(s).replace(BULLET, '').replace(/\s+/g, ' ').trim();
   const truncated = (s) => /(…|\.\.\.)\s*$/.test(String(s));
 
@@ -151,7 +170,16 @@
     // and submitting them looks like success and behaves like nothing.
     const joined = artists.filter(looksJoined).length;
     if (artists.length && joined >= Math.ceil(artists.length / 2)) {
-      return { artists: [], songs: [], found: false, note: 'columns did not separate' };
+      const rescued = splitJoinedRows(artists);
+      if (rescued && rescued.artists.filter(looksJoined).length === 0) {
+        return {
+          artists: rescued.artists,
+          songs: rescued.songs.filter((t) => !truncated(t)),
+          found: rescued.artists.length > 0,
+          note: 'split on the bullet',
+        };
+      }
+      return { artists: [], songs: [], found: false, note: 'columns did not separate', raw: artists };
     }
 
     return {

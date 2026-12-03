@@ -1167,8 +1167,13 @@
         var got = YTCard.parse(words, out.width);
 
         if (!got.found) {
+          // Put what it actually read on screen. Without it a failure is just
+          // a shrug, and there is no way to tell a bad photo from a bad parser.
+          if (got.raw && got.raw.length) console.warn('[tastebuds] read:', got.raw);
           say(got.note === 'columns did not separate'
-            ? 'We could read the card but not cleanly enough to tell the songs from the artists. Try a full screenshot rather than a crop, or type your top 5 artists instead.'
+            ? 'We could read the card but not cleanly enough to tell the songs from the artists. It saw: \u201c'
+              + String(got.raw && got.raw[0] || '').slice(0, 48)
+              + '\u201d. Try a full screenshot rather than a crop, or type your top 5 artists instead.'
             : 'That card does not have a top artists list on it. Open your Recap and use the summary card \u2014 the one with top songs and top artists side by side.', true);
           return;
         }
