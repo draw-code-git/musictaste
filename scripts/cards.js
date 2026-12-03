@@ -62,11 +62,13 @@ function card(m) {
     )
     .join('\n    ');
 
-  const footer = song
-    ? `you both have &#8220;${esc(clip(song, 34))}&#8221; in your top songs`
-    : m.hook
-      ? `almost nobody else listed ${esc(clip(m.hook, 28))}`
-      : 'start a Blend and see for yourself';
+  const footer = m.top
+    ? `you both have ${esc(clip(m.top, 28))} at #1`
+    : song
+      ? `you both have &#8220;${esc(clip(song, 34))}&#8221; in your top songs`
+      : m.hook
+        ? `only ${m.hookCount || 'a few'} people here listed ${esc(clip(m.hook, 24))}`
+        : 'start a Blend and see for yourself';
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE}" height="${SIZE}" viewBox="0 0 ${SIZE} ${SIZE}">
   <defs>
@@ -108,9 +110,11 @@ function htmlCard(m) {
   const p = palette(m.score);
   const shared = (m.shared || []).slice(0, 4);
   const song = (m.sharedSongs || [])[0];
-  const line = song
-    ? 'you both have &#8220;' + esc(song) + '&#8221; in your top songs'
-    : m.hook ? 'almost nobody else listed ' + esc(m.hook) : 'start a Blend and see for yourself';
+  const line = m.top
+    ? 'you both have ' + esc(m.top) + ' at #1'
+    : song
+      ? 'you both have &#8220;' + esc(song) + '&#8221; in your top songs'
+      : m.hook ? 'only ' + (m.hookCount || 'a few') + ' people here listed ' + esc(m.hook) : 'start a Blend and see for yourself';
 
   return [
 '<!DOCTYPE html>',

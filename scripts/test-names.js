@@ -78,6 +78,14 @@ t('a very common shared artist is not called rare', () => {
   assert.strictEqual(pool.hook(k, i), null);
   assert.strictEqual(pool.sharedTop(k, i), 'Olivia Rodrigo');
 });
+t('the card can say how many listed the rare one', () => {
+  const rows = crowd();
+  rows.push(row('kanchi', ['Olivia Rodrigo', 'Ethel Cain', 'Mitski']));
+  rows.push(row('iris', ['Ethel Cain', 'Olivia Rodrigo', 'Laufey']));
+  const pool = buildPool(rows);
+  assert.strictEqual(pool.listedBy('Ethel Cain'), 2);
+  assert.strictEqual(pool.listedBy('Olivia Rodrigo'), 62);
+});
 t('a genuinely rare shared artist still is', () => {
   const rows = crowd();
   rows.push(row('kanchi', ['Olivia Rodrigo', 'Ethel Cain', 'Mitski']));

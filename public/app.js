@@ -683,6 +683,18 @@
   var panel = document.getElementById('mine');
   if (!panel) return;
 
+  // "Only 6 people here listed Karan Aujla. You're two of them." Escaped for
+  // the page, plain for the share image.
+  function rareLine(m, html) {
+    var name = html ? esc(m.hook) : m.hook;
+    var n = m.hookCount;
+    if (n && n <= 2) return 'Only you two listed ' + name + ' here' + (html ? '.' : '');
+    if (n) return html
+      ? 'Only ' + n + ' people here listed ' + name + '. You\u2019re two of them.'
+      : 'Only ' + n + ' people here listed ' + name;
+    return 'Only a few people here listed ' + name + (html ? '.' : '');
+  }
+
   function esc(t) {
     return String(t == null ? '' : t)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -719,12 +731,15 @@
       return '<li>' + esc(a) + '</li>';
     }).join('');
 
-    var line = m.sharedSongs && m.sharedSongs.length
-      ? 'You both have \u201c' + esc(m.sharedSongs[0]) + '\u201d in your top songs.'
-      : m.hook
-        ? 'Almost nobody else in the pool listed ' + esc(m.hook) + '.'
-        : m.top
-          ? 'You both have ' + esc(m.top) + ' at #1.'
+    // A shared #1 says the most, so it goes first. The rarity line gives the
+    // pool's own number: "almost nobody listed Karan Aujla" read as a claim
+    // about Karan Aujla, when all it meant was that few people here had him.
+    var line = m.top
+      ? 'You both have ' + esc(m.top) + ' at #1.'
+      : m.sharedSongs && m.sharedSongs.length
+        ? 'You both have \u201c' + esc(m.sharedSongs[0]) + '\u201d in your top songs.'
+        : m.hook
+          ? rareLine(m, true)
           : 'Same corner of the map.';
 
     panel.innerHTML =
@@ -824,10 +839,10 @@
       x.fillText('the same corner of the map', M, 822);
     }
 
-    var line = (m.sharedSongs && m.sharedSongs.length)
-      ? 'You both have \u201c' + m.sharedSongs[0] + '\u201d in your top songs'
-      : m.hook ? 'Almost nobody else listed ' + m.hook
-      : m.top ? 'You both have ' + m.top + ' at #1' : '';
+    var line = m.top ? 'You both have ' + m.top + ' at #1'
+      : (m.sharedSongs && m.sharedSongs.length)
+        ? 'You both have \u201c' + m.sharedSongs[0] + '\u201d in your top songs'
+        : m.hook ? rareLine(m, false) : '';
     if (line) {
       x.fillStyle = SOFT;
       x.font = '32px ' + SANS;
