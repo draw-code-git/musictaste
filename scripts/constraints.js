@@ -306,6 +306,7 @@ const VARIANTS = [
   { name: 'damp',          opts: { damp: true } },
   { name: 'coverage',      opts: { coverage: true } },
   { name: 'damp+coverage', opts: { damp: true, coverage: true } },
+  { name: '+rank',         opts: { damp: true, coverage: true, rank: true } },
 ];
 
 const pad = (s, n) => String(s).padEnd(n);
