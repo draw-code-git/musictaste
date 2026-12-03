@@ -338,10 +338,17 @@ const VARIANTS = [
 ];
 
 const pad = (s, n) => String(s).padEnd(n);
+// With no flags named, run exactly what the site runs: pass nothing and let
+// the env defaults decide. Passing `false` would override them and test a
+// combination that exists nowhere.
+const picked = {};
+for (const [arg, key] of [['--damp', 'damp'], ['--coverage', 'coverage'], ['--rank', 'rank'], ['--songnorm', 'songnorm']]) {
+  if (process.argv.includes(arg)) picked[key] = true;
+  if (process.argv.includes('--no' + arg.slice(1))) picked[key] = false;
+}
 const wanted = process.argv.includes('--matrix')
   ? VARIANTS
-  : [{ name: 'selected',
-       opts: { damp: process.argv.includes('--damp'), coverage: process.argv.includes('--coverage') } }];
+  : [{ name: Object.keys(picked).length ? 'selected' : 'as deployed', opts: picked }];
 
 console.log('\nTastebuds — constraint suite');
 console.log(`pool of ${POOL_N}, frequencies ESTIMATED (see FREQ at the top)\n`);
