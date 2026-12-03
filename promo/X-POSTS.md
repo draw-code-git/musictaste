@@ -105,3 +105,62 @@ own reply underneath, or leave it in your pinned post.
   rather than letting people assume a global search.
 - Don't promise a match to anyone before 30. The honest line is "you're in,
   the matches go out when the pool fills".
+
+---
+
+# YouTube Music launch
+
+Images: `x-12-ytmusic.png`, `x-13-bridge.png`, `x-14-ythow.png`.
+The bridge one is the best of the three — lead with it.
+
+**1 · the announcement.** Pair with `x-13-bridge.png`.
+
+> youtube music people: you're in.
+>
+> spotify hands you a link. youtube hands you a card and no link at all — so
+> now you just upload the card. it gets read on your phone, nothing leaves it.
+>
+> same pool, same matching. your taste twin was never going to check which
+> app you pay for first.
+>
+> tastebudss.vercel.app
+
+**2 · the short one.** Pair with `x-12-ytmusic.png`.
+
+> youtube music recap works on tastebuds now. upload the card, get a name.
+>
+> tastebudss.vercel.app
+
+**3 · the petty one.** No image. This is the one that travels.
+
+> spotify wrapped people and youtube music recap people have spent a week
+> arguing about whose year was better
+>
+> i've put them in the same pool
+
+**4 · for anyone who asks how.** Pair with `x-14-ythow.png`.
+
+> youtube doesn't give you a shareable link to your recap, only the cards.
+> so it reads the card: screenshot → upload → it's parsed in your browser,
+> top artists and top songs, nothing else. the image never gets sent anywhere.
+
+**5 · the reply play, again.** People are posting their Recap cards right now,
+same as they were posting Wrapped. Search "music recap" and reply under them:
+
+> you know you can find out who else listens like that, right
+
+**Instagram story** over `x-13-bridge.png`:
+
+> your taste twin might be on the other app
+
+**WhatsApp**, to the people who told you they couldn't use it:
+
+> hey — it works with youtube music now, you just upload your recap card
+> instead of pasting a link. no spotify needed. tastebudss.vercel.app
+
+## Worth saying out loud in the thread
+
+The honest detail people like: **nothing is uploaded.** The card is read in
+the browser on their own phone and the image never touches a server. That is
+unusual enough to be worth a line of its own, and it answers the objection
+before anyone raises it.

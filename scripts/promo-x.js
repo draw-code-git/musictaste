@@ -239,6 +239,67 @@ function milestone() {
   ${pill(980)}`);
 }
 
+
+// ------------------------------------------------- YouTube Music is in now
+
+// The announcement. Plain, because the news is the news.
+function ytAnnounce() {
+  return frame(CREAM, `
+  ${eyebrow(220, 'NEW', SOFT)}
+  ${display(['YouTube Music', '~people, you\u2019re in.'], 330, 86)}
+  ${body(['No link to paste \u2014 YouTube never gives you one.',
+          'Upload the Recap card and we read it off',
+          'the picture, on your phone.'], 560, SOFT, 34)}
+
+  <rect x="${M}" y="700" width="${W - M * 2}" height="300" rx="30" fill="${DARK}"/>
+  <text x="${M + 50}" y="762" font-family="${SANS}" font-size="25" letter-spacing="7" fill="#fff" opacity="0.8">WE READ</text>
+  <text x="${M + 50}" y="848" font-family="${SERIF}" font-size="58" fill="#fff">Top artists</text>
+  <text x="${M + 50}" y="924" font-family="${SERIF}" font-size="58" fill="#fff">Top songs</text>
+  <text x="${W - M - 50}" y="924" text-anchor="end" font-family="${SANS}" font-size="30" fill="#fff" opacity="0.5">nothing else</text>
+
+  ${pill(1120)}`);
+}
+
+// The good one: taste doesn't care which subscription you pay for.
+function ytBridge() {
+  const col = (x, label, who, lines) => `
+  <text x="${x}" y="560" text-anchor="middle" font-family="${SANS}" font-size="23" letter-spacing="5" fill="${SOFT}">${esc(label)}</text>
+  <text x="${x}" y="648" text-anchor="middle" font-family="${SERIF}" font-size="46" fill="${INK}">${esc(who)}</text>
+  ${lines.map((t, i) => `<text x="${x}" y="${726 + i * 46}" text-anchor="middle" font-family="${SANS}" font-size="30" fill="${SOFT}">${esc(t)}</text>`).join('\n  ')}`;
+
+  return frame(CREAM, `
+  ${eyebrow(180, 'ONE POOL', SOFT)}
+  ${display(['Different apps.', '~Same taste.'], 290, 88)}
+
+  <circle cx="${W / 2}" cy="460" r="74" fill="${ACCENT}"/>
+  <text x="${W / 2}" y="480" text-anchor="middle" font-family="${SANS}" font-size="52" font-weight="bold" fill="#fff">68%</text>
+  <line x1="190" y1="460" x2="${W / 2 - 86}" y2="460" stroke="${INK}" stroke-opacity="0.18" stroke-width="3"/>
+  <line x1="${W / 2 + 86}" y1="460" x2="890" y2="460" stroke="${INK}" stroke-opacity="0.18" stroke-width="3"/>
+
+  ${col(286, 'SPOTIFY', '@you', ['The Weeknd', 'Drake', 'J. Cole'])}
+  ${col(794, 'YOUTUBE MUSIC', '@them', ['The Weeknd', 'Drake', 'Kanye West'])}
+
+  ${body(['Your taste twin was never going to check', 'which app you pay for first.'], 920, SOFT)}
+  ${pill(1030)}`);
+}
+
+// For the people who like knowing how a thing works.
+function ytHow() {
+  const step = (n, y, a, b) => `
+  <text x="${M}" y="${y}" font-family="${SERIF}" font-size="52" fill="${ACCENT}">${n}</text>
+  <text x="${M + 74}" y="${y}" font-family="${SANS}" font-size="38" fill="#fff">${esc(a)}</text>
+  <text x="${M + 74}" y="${y + 48}" font-family="${SANS}" font-size="38" fill="#fff" opacity="0.7">${esc(b)}</text>`;
+  return frame(DARK, `
+  <circle cx="900" cy="200" r="300" fill="${ACCENT}" opacity="0.10"/>
+  <text x="${M}" y="190" font-family="${SANS}" font-size="25" letter-spacing="7" fill="#fff" opacity="0.8">HOW IT WORKS NOW</text>
+  <text x="${M}" y="316" font-family="${SERIF}" font-size="76" fill="#fff">Spotify gives a link.</text>
+  <text x="${M}" y="402" font-family="${SERIF}" font-size="76" fill="${ACCENT}">YouTube gives a card.</text>
+  ${step('1', 560, 'Screenshot your Recap', 'summary card.')}
+  ${step('2', 740, 'Upload it. It is read on', 'your phone, never sent.')}
+  ${step('3', 920, 'You land in the same pool', 'as everyone else.')}
+  ${pill(1150, true)}`);
+}
+
 // ------------------------------------------------------------------ render
 (async () => {
   const cs = covers();
@@ -254,6 +315,9 @@ function milestone() {
     ['x-09-ask', ask()],
     ['x-10-lastcall', lastCall()],
     ['x-11-milestone', milestone()],
+    ['x-12-ytmusic', ytAnnounce()],
+    ['x-13-bridge', ytBridge()],
+    ['x-14-ythow', ytHow()],
   ];
   for (const [name, svg] of jobs) {
     const base = path.join(OUT, name);
