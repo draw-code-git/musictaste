@@ -13,7 +13,7 @@
      to a third party, and this page collects personal data. System stacks only.
      To use Instrument Serif, self-host the .woff2 in public/fonts/ and add an
      @font-face rule — do not link to fonts.googleapis.com. -->
-<link rel="stylesheet" href="styles.css?v=8">
+<link rel="stylesheet" href="styles.css?v=9">
 </head>
 <body>
 
@@ -43,6 +43,7 @@
   <div class="src" id="srcToggle" role="tablist" aria-label="Where you listen">
     <button type="button" class="src-opt is-on" data-src="spotify" role="tab" aria-selected="true">Spotify</button>
     <button type="button" class="src-opt" data-src="ytmusic" role="tab" aria-selected="false">YouTube Music</button>
+    <button type="button" class="src-opt src-ask" data-src="applemusic" role="tab" aria-selected="false">Apple Music</button>
   </div>
 
   <form class="searchbar" id="step1" autocomplete="off">
@@ -107,6 +108,28 @@
       <div class="yt-fields" id="ytFields"></div>
       <button type="submit" class="yt-go">Looks right, match me</button>
     </form>
+  </div>
+
+  <!-- Apple Music isn't supported. Count who wants it, by username, so there
+       is someone to tell if it gets built. -->
+  <div class="am" id="amPanel" hidden>
+    <p class="am-title">Apple Music isn’t in yet.</p>
+    <p class="am-sub">If 30 people ask, we’ll build it. Leave your username to add your vote — we’ll let you know when it’s live.</p>
+    <form class="lookup am-form" id="amForm" autocomplete="off">
+      <div class="lookup-row">
+        <select name="platform" aria-label="Where you're on">
+          <option value="x">X</option>
+          <option value="instagram">Instagram</option>
+        </select>
+        <input name="handle" type="text" placeholder="your handle" aria-label="Your handle"
+               autocapitalize="off" autocorrect="off" spellcheck="false" required>
+        <button type="submit">Request</button>
+      </div>
+      <p class="lookup-err" hidden></p>
+    </form>
+    <p class="am-done" id="amDone" hidden></p>
+    <p class="am-count" id="amCount"></p>
+    <p class="am-alt">Can’t wait? <a href="#" id="amType">Type your top 5 artists instead →</a></p>
   </div>
 
   <p class="secondary" id="secSpotify">
@@ -297,6 +320,6 @@
 
 <script src="vocab.js?v=5"></script>
 <script src="ytcard.js?v=5"></script>
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

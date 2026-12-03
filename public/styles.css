@@ -553,6 +553,21 @@ html, body {
   transition: all .14s ease;
 }
 .src-opt.is-on { background: var(--ink); border-color: var(--ink); color: #fff; }
+/* Apple Music: not supported, only requestable. Dashed so it reads as "ask". */
+.src-opt.src-ask { border-style: dashed; }
+.src-opt.src-ask.is-on { border-style: solid; }
+@media (max-width: 420px) { .src { gap: 5px; } .src-opt { padding: 8px 12px; font-size: 13.5px; } }
+
+.am { max-width: min(520px, 100%); margin: 40px auto 0; text-align: center; }
+.am-title { margin: 0; font-family: var(--serif); font-size: 28px; color: var(--ink); }
+.am-sub { margin: 10px auto 0; max-width: 430px; font-size: 15.5px; line-height: 1.5; color: var(--ink-soft); }
+.am-form { margin-top: 18px; }
+.am-done { margin: 18px 0 0; font-size: 16px; color: var(--ink); font-weight: 500; }
+.am-count { margin: 12px 0 0; font-size: 14px; color: var(--ink-soft); }
+.am-count:empty { display: none; }
+.am-alt { margin: 14px 0 0; font-size: 14px; color: var(--ink-soft); }
+.am-alt a { color: var(--accent); }
+@media (max-width: 820px) { .am { margin-top: 32px; } }
 
 /* The same 44px the search bar sits below the toggle, so swapping paths
    doesn't shift the layout or glue the upload to the pills. */

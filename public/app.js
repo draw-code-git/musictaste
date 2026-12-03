@@ -1085,24 +1085,28 @@
   toggle.addEventListener('click', function (e) {
     var btn = e.target.closest('.src-opt');
     if (!btn) return;
-    var yt = btn.dataset.src === 'ytmusic';
+    var src = btn.dataset.src;
+    var sp = src === 'spotify', yt = src === 'ytmusic', am = src === 'applemusic';
     toggle.querySelectorAll('.src-opt').forEach(function (b) {
       var on = b === btn;
       b.classList.toggle('is-on', on);
       b.setAttribute('aria-selected', on ? 'true' : 'false');
     });
-    bar.hidden = yt;
-    if (helper) helper.hidden = yt;
-    if (spPanel) spPanel.hidden = yt;
+    bar.hidden = !sp;
+    if (helper) helper.hidden = !sp;
+    if (spPanel) spPanel.hidden = !sp;
     panel.hidden = !yt;
+    var amPanel = document.getElementById('amPanel');
+    if (amPanel) amPanel.hidden = !am;
     // The "get your Wrapped" prompt is Spotify's; YouTube people need theirs.
     var secS = document.getElementById('secSpotify');
     var secY = document.getElementById('secYt');
     var hintS = document.getElementById('spotifyHint');
-    if (secS) secS.hidden = yt;
+    if (secS) secS.hidden = !sp;
     if (secY) secY.hidden = !yt;
-    if (hintS) hintS.hidden = yt;
+    if (hintS) hintS.hidden = !sp;
     if (yt) loadVocab();
+    if (am && typeof window.loadAppleAsk === 'function') window.loadAppleAsk();
   });
 
   function loadVocab() {
@@ -1323,5 +1327,90 @@
     file: 'spFile', status: 'spStatus', check: 'spCheck', fields: 'spFields',
     source: 'spotifycard', noun: 'slide',
     wrong: 'That slide does not have your top artists on it. Use the “Your Year in Music” slide — the one with top artists, top songs, minutes and genre.'
+  });
+})();
+
+// ---------------------------------------------------- "request Apple Music"
+// Apple Music isn't supported. People who want it leave an X or Instagram
+// username as their vote; at 30 it gets built, and the usernames are who to
+// tell. One vote per username, enforced on the server.
+
+(function () {
+  var panel = document.getElementById('amPanel');
+  var form = document.getElementById('amForm');
+  if (!panel || !form) return;
+  var countEl = document.getElementById('amCount');
+  var doneEl = document.getElementById('amDone');
+  var errEl = form.querySelector('.lookup-err');
+  var btn = form.querySelector('button');
+  var KEY = 'tastebuds.asked.applemusic';
+
+  function paint(d) {
+    if (!d || typeof d.count !== 'number') return;
+    var left = Math.max(0, d.goal - d.count);
+    countEl.textContent = d.count >= d.goal
+      ? d.count + ' people have asked. It’s happening.'
+      : d.count + ' of ' + d.goal + ' have asked' + (left === 1 ? ' — one more and we build it.' : '.');
+  }
+
+  function asked(handle) {
+    form.hidden = true;
+    doneEl.textContent = 'You’ve asked as @' + handle + '. We’ll let you know.';
+    doneEl.hidden = false;
+  }
+
+  window.loadAppleAsk = function () {
+    try { var mine = localStorage.getItem(KEY); if (mine) asked(mine); } catch (e) { /* private mode */ }
+    fetch('api/request?what=applemusic', { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(paint)
+      .catch(function () { /* the count is a nicety */ });
+  };
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var fd = new FormData(form);
+    var handle = String(fd.get('handle') || '').trim();
+    if (!handle) return;
+    errEl.hidden = true;
+    btn.disabled = true;
+    btn.textContent = 'Sending…';
+    fetch('api/request', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ what: 'applemusic', handle: handle, platform: fd.get('platform') })
+    })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (res) {
+        btn.disabled = false;
+        btn.textContent = 'Request';
+        if (!res.ok) {
+          errEl.textContent = (res.d && res.d.error) || 'Could not send that. Try again?';
+          errEl.hidden = false;
+          return;
+        }
+        try { localStorage.setItem(KEY, res.d.handle); } catch (e2) { /* fine */ }
+        asked(res.d.handle);
+        paint(res.d);
+      })
+      .catch(function () {
+        btn.disabled = false;
+        btn.textContent = 'Request';
+        errEl.textContent = 'Could not reach the server. Try again?';
+        errEl.hidden = false;
+      });
+  });
+
+  // They can still get matched today by typing artists into the Spotify box.
+  var typeLink = document.getElementById('amType');
+  if (typeLink) typeLink.addEventListener('click', function (e) {
+    e.preventDefault();
+    var sp = document.querySelector('.src-opt[data-src="spotify"]');
+    if (sp) sp.click();
+    var input = document.getElementById('taste');
+    if (input) {
+      input.placeholder = 'Drake, SZA, Frank Ocean, …';
+      input.focus();
+    }
   });
 })();
