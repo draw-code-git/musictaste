@@ -275,7 +275,7 @@
 
     // Centred text is far narrower than its container, so measure the actual
     // rendered line boxes with a Range rather than the element.
-    ['.headline', '.helper', '.secondary', '.goal-label'].forEach(function (sel) {
+    ['.headline', '.helper', '.secondary'].forEach(function (sel) {
       var el = hero.querySelector(sel);
       if (!el) return;
       try {
@@ -288,7 +288,7 @@
     });
 
     // These are genuinely box-shaped, so their own rects are right.
-    ['.badge', '.searchbar', '.goal-track'].forEach(function (sel) {
+    ['.badge', '.searchbar'].forEach(function (sel) {
       var el = hero.querySelector(sel);
       if (el) pushRect(el.getBoundingClientRect());
     });
@@ -352,43 +352,6 @@
   var DEMO = false;
   var countEl = document.getElementById('liveCount');
 
-  // Matches only work once the pool is big enough to find a real twin, so the
-  // bar is honest about the wait and gives people a reason to drag friends in.
-  var GOAL = 30;
-
-  function paintGoal(count, ids) {
-    var box = document.getElementById(ids.box);
-    var fill = document.getElementById(ids.fill);
-    var label = document.getElementById(ids.label);
-    if (!box || typeof count !== 'number') return;
-
-    var pct = Math.min(100, Math.round((count / GOAL) * 100));
-    var appearing = box.hidden;
-    box.hidden = false;
-    fill.style.width = pct + '%';
-    box.classList.toggle('is-full', count >= GOAL);
-
-    // Showing the bar changes the hero's height, which moves the headline and
-    // pills. The cover field was positioned against the old layout, so re-run
-    // the collision pass or covers end up sitting on the text.
-    if (appearing && ids === HERO_GOAL) {
-      requestAnimationFrame(function () { declutter(); measure(); });
-    }
-
-    if (count >= GOAL) {
-      label.innerHTML = 'We hit <b>' + GOAL + '</b>. Matches are going out.';
-      return;
-    }
-    var left = GOAL - count;
-    label.innerHTML = ids.nudge
-      ? '<b>' + count + '</b> of ' + GOAL + ' — ' + left +
-        (left === 1 ? ' more and matches go out.' : ' more and matches go out.')
-      : '<b>' + count + '</b> of ' + GOAL + '. Matches go out the moment we hit ' + GOAL + '.';
-  }
-
-  var HERO_GOAL = { box: 'goal', fill: 'goalFill', label: 'goalLabel' };
-  var DONE_GOAL = { box: 'goalDone', fill: 'goalDoneFill', label: 'goalDoneLabel', nudge: true };
-
   function refreshCount() {
     fetch('api/stats')
       .then(function (r) {
@@ -401,7 +364,6 @@
       })
       .then(function (d) {
         if (countEl && typeof d.count === 'number') countEl.textContent = d.count;
-        paintGoal(d.count, HERO_GOAL);
       })
       .catch(function (err) {
         if (countEl) countEl.textContent = '0';
@@ -618,10 +580,7 @@
     var share = document.getElementById('shareBtn');
 
     if (typeof count === 'number') {
-      pos.textContent = count >= GOAL
-        ? 'You’re #' + count + ' in the pool.'
-        : 'You’re #' + count + ' in the pool.';
-      paintGoal(count, DONE_GOAL);
+      pos.textContent = 'You’re #' + count + ' in the pool.';
     }
 
     // Show the match here, in front of them. It used to render on the page
@@ -670,10 +629,7 @@
         if (a2) a2.hidden = true;
       }
     }
-    var text = count && count < GOAL
-      ? 'just dropped my Wrapped into tastebuds — it finds the stranger with your exact taste. ' +
-        (GOAL - count) + ' more people and it starts matching. ' + location.origin
-      : 'just dropped my Wrapped into tastebuds — it finds the stranger with your exact taste and introduces you. ' + location.origin;
+    var text = 'just dropped my Wrapped into tastebuds — it finds the stranger with your exact taste and introduces you. ' + location.origin;
     share.href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(text);
 
     var wa = document.getElementById('shareWa');
@@ -736,16 +692,6 @@
 
   function renderInto(panel, d) {
     if (!d || !d.found) { panel.hidden = true; return; }
-
-    if (d.locked) {
-      panel.innerHTML =
-        '<p class="mine-eyebrow">YOU\u2019RE IN</p>' +
-        '<h2 class="mine-head">' + esc(d.count) + ' of ' + esc(d.revealAt) + '</h2>' +
-        '<p class="mine-sub">Your match appears here the moment the pool fills. ' +
-        'Come back and it will be waiting.</p>';
-      panel.hidden = false;
-      return;
-    }
 
     if (d.searching) {
       panel.innerHTML =
