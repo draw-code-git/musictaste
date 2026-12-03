@@ -557,3 +557,62 @@ html, body {
   background: var(--ink); color: #fff;
   font-family: var(--sans); font-size: 15px; font-weight: 500; padding: 11px 20px;
 }
+
+/* --------------------------------------------------- where you listen
+   A toggle rather than a question in front of everyone: Spotify is almost
+   all the traffic and the hero is what makes people stay. */
+
+.src { display: flex; justify-content: center; gap: 7px; margin: 26px 0 0; }
+.src-opt {
+  border: 1px solid #dde1e7; background: #fff; cursor: pointer;
+  border-radius: 999px; padding: 8px 17px;
+  font-family: var(--sans); font-size: 14px; color: var(--ink-soft);
+  transition: all .14s ease;
+}
+.src-opt.is-on { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+.yt { max-width: min(640px, 100%); margin: 0 auto; }
+.yt-drop {
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  background: #fff; border-radius: 999px; padding: 18px 22px;
+  box-shadow: var(--shadow-md); cursor: pointer;
+  font-family: var(--sans); font-size: 16.5px; color: var(--ink);
+}
+.yt-drop:hover { transform: translateY(-1px); }
+.yt-drop-icon { width: 22px; height: 22px; color: var(--accent); flex: 0 0 22px; }
+.yt-drop-icon svg { width: 100%; height: 100%; display: block; }
+
+.yt-hint {
+  display: flex; gap: 13px; align-items: center; text-align: left;
+  margin: 16px auto 0; max-width: 480px;
+  font-size: 14px; line-height: 1.5; color: var(--ink-soft);
+}
+.yt-thumb { flex: 0 0 auto; line-height: 0; }
+.yt-thumb img {
+  border-radius: 8px; box-shadow: var(--shadow-sm); display: block;
+  border: 1px solid var(--line);
+}
+.yt-hint a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+
+.yt-status {
+  margin: 14px auto 0; max-width: 480px; font-size: 14.5px;
+  color: var(--ink-soft); text-align: center;
+}
+.yt-status.is-bad { color: #a32a1c; }
+
+.yt-check {
+  background: var(--card); border-radius: 18px; box-shadow: var(--shadow-sm);
+  padding: 18px; margin: 16px auto 0; max-width: 480px; text-align: left;
+}
+.yt-check-title { margin: 0 0 12px; font-size: 14px; color: var(--ink-soft); }
+.yt-fields { display: grid; gap: 8px; }
+.yt-fields input {
+  width: 100%; border: 1px solid #e3e8ee; border-radius: 10px;
+  padding: 10px 12px; font-family: var(--sans); font-size: 15px; color: var(--ink);
+}
+.yt-fields input.is-guess { border-color: #f3d7b8; background: #fffaf4; }
+.yt-go {
+  width: 100%; margin-top: 14px; border: 0; cursor: pointer; border-radius: 999px;
+  background: var(--ink); color: #fff; padding: 13px;
+  font-family: var(--sans); font-size: 15.5px; font-weight: 500;
+}

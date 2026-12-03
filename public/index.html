@@ -40,6 +40,11 @@
 
   <h1 class="headline">Find the stranger<br>with your exact taste</h1>
 
+  <div class="src" id="srcToggle" role="tablist" aria-label="Where you listen">
+    <button type="button" class="src-opt is-on" data-src="spotify" role="tab" aria-selected="true">Spotify</button>
+    <button type="button" class="src-opt" data-src="ytmusic" role="tab" aria-selected="false">YouTube Music</button>
+  </div>
+
   <form class="searchbar" id="step1" autocomplete="off">
     <span class="searchbar-icon" aria-hidden="true">
       <svg viewBox="0 0 24 24" fill="none"><path d="M9 18V5l12-2v13" stroke="#1DB954" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" stroke="#1DB954" stroke-width="2"/><circle cx="18" cy="16" r="3" stroke="#1DB954" stroke-width="2"/></svg>
@@ -50,11 +55,42 @@
     <button class="searchbar-btn" type="submit">Match me <span aria-hidden="true">›</span></button>
   </form>
 
-  <p class="helper">Wrapped → <a class="slide-link" href="which-slide.html" target="_blank" rel="noopener">“Your Year in Music”</a> slide → Share → Copy link. Or just type your top 5 artists.</p>
+  <p class="helper" id="helperSpotify">Wrapped → <a class="slide-link" href="which-slide.html" target="_blank" rel="noopener">“Your Year in Music”</a> slide → Share → Copy link. Or just type your top 5 artists.</p>
 
-  <p class="secondary">
+  <div class="yt" id="ytPanel" hidden>
+    <label class="yt-drop" id="ytDrop">
+      <input type="file" id="ytFile" accept="image/*" hidden>
+      <span class="yt-drop-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0L8 8m4-4 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </span>
+      <span class="yt-drop-text">Upload your Recap card</span>
+    </label>
+
+    <p class="yt-hint">
+      <a class="yt-thumb" href="which-card.html" target="_blank" rel="noopener" aria-label="See which card to upload">
+        <img src="which-card-thumb.jpg" alt="" width="54" height="96" loading="lazy">
+      </a>
+      <span>The summary card with your <strong>top songs</strong> and <strong>top artists</strong> on it.
+      Nothing is uploaded — it is read on your phone. <a href="which-card.html" target="_blank" rel="noopener">See which one</a>.</span>
+    </p>
+
+    <p class="yt-status" id="ytStatus" hidden></p>
+
+    <form class="yt-check" id="ytCheck" hidden autocomplete="off">
+      <p class="yt-check-title">We read these. Fix anything that looks wrong.</p>
+      <div class="yt-fields" id="ytFields"></div>
+      <button type="submit" class="yt-go">Looks right, match me</button>
+    </form>
+  </div>
+
+  <p class="secondary" id="secSpotify">
     Haven't opened yours yet?
     <a href="https://www.spotify.com/wrapped" target="_blank" rel="noopener">Get your Wrapped ↗</a>
+  </p>
+
+  <p class="secondary" id="secYt" hidden>
+    Haven't opened yours yet?
+    <a href="https://music.youtube.com/recap" target="_blank" rel="noopener">Get your Recap ↗</a>
   </p>
 
   <p class="secondary already" id="alreadyLine">
@@ -237,6 +273,8 @@
   </div>
 </div>
 
+<script src="vocab.js"></script>
+<script src="ytcard.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

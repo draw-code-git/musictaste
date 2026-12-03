@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which card? — Tastebuds</title>
+<meta name="description" content="The YouTube Music Recap card Tastebuds needs.">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="styles.css">
+<style>
+  .guide { max-width: 580px; margin: 0 auto; padding: 40px 22px 80px; position: relative; z-index: 3; text-align: center; }
+  .guide .back { display: inline-block; font-size: 14.5px; color: var(--ink-soft); text-decoration: none; margin-bottom: 30px; }
+  .guide .back:hover { color: var(--ink); }
+  .guide h1 { font-family: var(--serif); font-weight: 400; letter-spacing: -.01em;
+              font-size: clamp(31px, 5.6vw, 46px); line-height: 1.1; margin: 0 0 16px; }
+  .guide .lede { font-size: 16.5px; line-height: 1.62; color: var(--ink-soft); margin: 0 auto 34px; max-width: 46ch; }
+
+  .shot { position: relative; width: 100%; max-width: 330px; margin: 0 auto;
+          border-radius: 20px; overflow: hidden; box-shadow: var(--shadow-md); background: #eef2f6; }
+  .shot img { display: block; width: 100%; height: auto; }
+  .mark { position: absolute; border: 2.5px dashed var(--accent); border-radius: 10px; }
+  .mark.songs   { left: 7%;  top: 37.8%; width: 41%; height: 20.6%; }
+  .mark.artists { left: 51%; top: 37.8%; width: 42%; height: 20.6%; }
+  .mark b {
+    position: absolute; top: -12px; left: -12px;
+    width: 23px; height: 23px; border-radius: 50%;
+    background: var(--accent); color: #fff;
+    font-size: 12.5px; font-weight: 600; font-family: var(--sans);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .shot-cap { font-size: 13.5px; color: var(--ink-soft); margin: 15px 0 0; }
+
+  .guide-steps { list-style: none; padding: 0; margin: 34px 0 0; display: grid; gap: 11px; text-align: left; }
+  .guide-steps li { background: var(--card); border-radius: 15px; padding: 15px 18px;
+                    box-shadow: var(--shadow-sm); font-size: 15.5px; line-height: 1.55;
+                    display: flex; gap: 13px; align-items: baseline; }
+  .guide-steps i { font-style: normal; font-family: var(--serif); font-size: 18px; color: var(--accent); flex: 0 0 auto; min-width: 13px; }
+  .guide-steps em { font-style: normal; font-weight: 600; color: var(--ink); }
+  .guide .cta { margin: 32px 0 0; font-size: 15.5px; }
+  .guide .cta a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+</style>
+</head>
+<body>
+
+<main class="guide">
+  <a class="back" href="/">← back to tastebuds</a>
+
+  <h1>This is the card we mean</h1>
+  <p class="lede">
+    The summary card in your YouTube Music Recap — the one with
+    <strong>top songs</strong> and <strong>top artists</strong> side by side.
+    Those two lists are all we read.
+  </p>
+
+  <div class="shot">
+    <img src="which-card.jpg" alt="A YouTube Music Recap summary card showing a top songs list on the left and a top artists list on the right, with listening time underneath." width="560" height="996">
+    <span class="mark songs"><b>1</b></span>
+    <span class="mark artists"><b>2</b></span>
+  </div>
+  <p class="shot-cap">That's mine, for what it's worth.</p>
+
+  <ol class="guide-steps">
+    <li><i>1</i><span>Open <em>YouTube Music</em> → your profile picture → <em>Your Recap</em>. Swipe to the summary card, the one with both lists on it.</span></li>
+    <li><i>2</i><span>Screenshot it, or use the Recap's own share button and save the image.</span></li>
+    <li><i>3</i><span>Upload it on the home page. It's read <em>on your phone</em> — the image is never sent anywhere.</span></li>
+  </ol>
+
+  <p class="cta"><a href="/">Got it, take me back →</a></p>
+</main>
+
+</body>
+</html>

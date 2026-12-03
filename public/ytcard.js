@@ -1,0 +1,143 @@
+/**
+ * Tastebuds — reading a YouTube Music Recap card.
+ *
+ * Takes the words-with-boxes that Tesseract produces and returns the artists
+ * and songs. Written against real OCR output of a real card, which is why it
+ * does not do the obvious thing: the card is two columns, so OCR reads
+ * "Often (Kygo Remix) @ The Weeknd" as ONE line. Taking the five lines after
+ * the heading, which is what you would write from looking at the card, gets
+ * you five song-and-artist pairs glued together.
+ *
+ * So: group words into rows, split the page into columns by the largest
+ * horizontal gap, and read down the column the heading sits in.
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.YTCard = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+
+  // Bullets come back as @ © ® and worse, and the numbers inside them are
+  // usually lost entirely.
+  const BULLET = /^[\s@©®◎●⊙•*·.\-–—()[\]{}<>|¢€$%#"'`~^]+|^\d{1,2}[.)\s]+/;
+
+  // Not artist names: the stats block, the footer, the app's own furniture.
+  const JUNK = /^(top|artists?|songs?|minutes?|listening|time|recap|youtube|music|my|listener|alignment)\b|^\d[\d,.\s]*$|youtube\.com|\.com\/|^[^a-z0-9]*$/i;
+
+  const clean = (s) => String(s).replace(BULLET, '').replace(/\s+/g, ' ').trim();
+  const truncated = (s) => /(…|\.\.\.)\s*$/.test(String(s));
+
+  function rowsFrom(words) {
+    const ws = words
+      .filter((w) => w && String(w.text).trim())
+      .map((w) => ({
+        text: String(w.text).trim(),
+        x0: w.bbox.x0, x1: w.bbox.x1, y0: w.bbox.y0, y1: w.bbox.y1,
+        cx: (w.bbox.x0 + w.bbox.x1) / 2,
+        cy: (w.bbox.y0 + w.bbox.y1) / 2,
+        h: w.bbox.y1 - w.bbox.y0,
+        conf: w.confidence == null ? 100 : w.confidence,
+      }))
+      .sort((a, b) => a.cy - b.cy || a.x0 - b.x0);
+
+    const heights = ws.map((w) => w.h).sort((a, b) => a - b);
+    const med = heights[Math.floor(heights.length / 2)] || 10;
+
+    const rows = [];
+    for (const w of ws) {
+      const row = rows[rows.length - 1];
+      if (row && Math.abs(w.cy - row.cy) <= med * 0.7) {
+        row.words.push(w);
+        row.cy = row.words.reduce((s, x) => s + x.cy, 0) / row.words.length;
+      } else {
+        rows.push({ cy: w.cy, words: [w] });
+      }
+    }
+    for (const r of rows) r.words.sort((a, b) => a.x0 - b.x0);
+    return { rows, med };
+  }
+
+  // The widest horizontal gap between word centres, searched only in the
+  // middle of the page. Taking the widest gap anywhere finds the space
+  // between the last column and a stray footer glyph at the edge, which is
+  // what it did on the first real card: it split to the right of the artists
+  // and both columns came back glued together.
+  function columnSplit(words, pageWidth) {
+    const lo = pageWidth * 0.25, hi = pageWidth * 0.75;
+    const cs = words.map((w) => w.cx).sort((a, b) => a - b);
+    let best = { gap: 0, at: 0 };
+    for (let i = 1; i < cs.length; i++) {
+      const mid = (cs[i] + cs[i - 1]) / 2;
+      if (mid < lo || mid > hi) continue;
+      const gap = cs[i] - cs[i - 1];
+      if (gap > best.gap) best = { gap, at: mid };
+    }
+    return best.gap >= pageWidth * 0.08 ? best.at : null;
+  }
+
+  function textOfRow(row, lo, hi) {
+    return clean(row.words.filter((w) => w.cx >= lo && w.cx < hi).map((w) => w.text).join(' '));
+  }
+
+  /**
+   * words: tesseract.js data.words. Returns { artists, songs, found, note }.
+   */
+  function parse(words, pageWidth) {
+    const { rows, med } = rowsFrom(words || []);
+    if (!rows.length) return { artists: [], songs: [], found: false, note: 'no text' };
+
+    const width = pageWidth || Math.max(...rows.flatMap((r) => r.words.map((w) => w.x1)));
+
+    // The heading tells us which column the artists are in. Without it we
+    // cannot tell artists from songs, and guessing would be worse than asking.
+    let head = null;
+    for (const r of rows) {
+      const t = r.words.map((w) => w.text).join(' ');
+      if (/top\s*artist/i.test(t.replace(/\s+/g, ' '))) {
+        const hw = r.words.filter((w) => /top|artist/i.test(w.text));
+        head = { cy: r.cy, cx: hw.reduce((s, w) => s + w.cx, 0) / hw.length };
+        break;
+      }
+    }
+    if (!head) return { artists: [], songs: [], found: false, note: 'no TOP ARTISTS heading' };
+
+    const below = rows.filter((r) => r.cy > head.cy + med * 0.5).flatMap((r) => r.words);
+    const split = columnSplit(below, width);
+
+    const artistSide = split == null ? [-Infinity, Infinity]
+      : (head.cx >= split ? [split, Infinity] : [-Infinity, split]);
+    const songSide = split == null ? null
+      : (head.cx >= split ? [-Infinity, split] : [split, Infinity]);
+
+    // Walk down the column, stopping at the first big vertical jump — that is
+    // the gap between the list and whatever block comes next.
+    function column(side, max) {
+      if (!side) return [];
+      const out = [];
+      let prevY = head.cy, firstGap = null;
+      for (const r of rows) {
+        if (r.cy <= head.cy + med * 0.5) continue;
+        const t = textOfRow(r, side[0], side[1]);
+        if (!t) continue;
+        const gap = r.cy - prevY;
+        if (firstGap == null) firstGap = gap;
+        else if (gap > firstGap * 2.2) break;
+        prevY = r.cy;
+        if (JUNK.test(t)) continue;
+        out.push(t);
+        if (out.length >= max) break;
+      }
+      return out;
+    }
+
+    const artists = column(artistSide, 5);
+    const songs = column(songSide, 5).filter((s) => !truncated(s));
+
+    return {
+      artists, songs,
+      found: artists.length > 0,
+      note: artists.length ? '' : 'heading found but no names under it',
+    };
+  }
+
+  return { parse, clean, truncated, BULLET, JUNK };
+});
