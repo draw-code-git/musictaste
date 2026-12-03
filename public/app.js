@@ -422,6 +422,8 @@
   var artistList = [];
   var songList = [];
   var sourceTag = 'spotify';
+  var cardGenre = '';      // read off a card photo; a link brings its own
+  var cardMinutes = null;
   var step1 = document.getElementById('step1');
   var sheet = document.getElementById('sheet');
   var sheetX = document.getElementById('sheetX');
@@ -482,6 +484,8 @@
     artistList = parsed.artists || [];
     songList = [];
     sourceTag = 'spotify';
+    cardGenre = '';
+    cardMinutes = null;
     document.getElementById('sheetSub').textContent = artistList.length
       ? 'Got your ' + artistList.length + ' artists. Where do we send your match?'
       : 'Got your Wrapped. Where do we send your match?';
@@ -495,6 +499,8 @@
     artistList = (data && data.artists) || [];
     songList = (data && data.songs) || [];
     sourceTag = (data && data.source) || 'spotify';
+    cardGenre = (data && data.genre) || '';
+    cardMinutes = (data && data.minutes) || null;
     document.getElementById('sheetSub').textContent =
       'Got your ' + artistList.length + ' artists. Where do we send your match?';
     openSheet();
@@ -537,6 +543,8 @@
       artists: artistList,
       songs: songList,
       source: sourceTag,
+      genre: cardGenre,
+      minutes: cardMinutes,
       consent: !!fd.get('consent')
     };
 
@@ -1058,32 +1066,21 @@
   loadMine();
 })();
 
-// ------------------------------------------------- YouTube Music, by photo
-// YouTube gives no per-user link to the Recap — only the cards themselves —
-// so the card is read on the phone. The image is never uploaded.
+// ------------------------------------------------------ reading a card photo
+// YouTube gives no per-user link to the Recap, only the cards, and plenty of
+// Spotify people have the slide but would rather not paste a link. Either way
+// the picture is read on the phone. The image is never uploaded.
 
 (function () {
   var toggle = document.getElementById('srcToggle');
   var panel = document.getElementById('ytPanel');
   var bar = document.getElementById('step1');
   var helper = document.getElementById('helperSpotify');
+  var spPanel = document.getElementById('spPanel');
   if (!toggle || !panel || !bar) return;
-
-  var fileInput = document.getElementById('ytFile');
-  var status = document.getElementById('ytStatus');
-  var check = document.getElementById('ytCheck');
-  var fields = document.getElementById('ytFields');
 
   var vocab = null;       // artist names already in the pool
   var songVocab = null;
-  var worker = null;      // tesseract, loaded only if someone picks this path
-  var lastSongs = [];
-
-  function say(msg, bad) {
-    status.textContent = msg || '';
-    status.hidden = !msg;
-    status.className = 'yt-status' + (bad ? ' is-bad' : '');
-  }
 
   toggle.addEventListener('click', function (e) {
     var btn = e.target.closest('.src-opt');
@@ -1096,6 +1093,7 @@
     });
     bar.hidden = yt;
     if (helper) helper.hidden = yt;
+    if (spPanel) spPanel.hidden = yt;
     panel.hidden = !yt;
     // The "get your Wrapped" prompt is Spotify's; YouTube people need theirs.
     var secS = document.getElementById('secSpotify');
@@ -1122,7 +1120,7 @@
   }
 
   // Tesseract is about two megabytes, so it is fetched only when someone
-  // actually picks this path. Spotify users never pay for it.
+  // actually picks a photo. People pasting a link never pay for it.
   function loadTesseract() {
     if (window.Tesseract) return Promise.resolve();
     return new Promise(function (resolve, reject) {
@@ -1152,120 +1150,178 @@
     });
   }
 
-  fileInput.addEventListener('change', function () {
-    var file = fileInput.files && fileInput.files[0];
-    if (!file) return;
-    check.hidden = true;
-    say('Reading the card…');
+  // An artist name, finished if the card cut it off, then matched against
+  // the names already in the pool.
+  function artistFrom(a) {
+    if (!vocab) return { name: a.replace(/\s*(…|\.{2,})\s*$/, ''), confidence: 'none', from: a };
+    if (Vocab.isCut(a)) return Vocab.complete(a, vocab);
+    return Vocab.snap(a, vocab);
+  }
 
-    Promise.all([loadVocab(), loadTesseract()])
-      .then(function () { return prepare(file); })
-      .then(function (prepped) {
-        say('Reading the card… this takes a few seconds the first time.');
-        return Tesseract.recognize(prepped.canvas, 'eng')
-          .then(function (res) { return { res: res, width: prepped.width }; });
-      })
-      // The names list is what rescues a messy read. If it failed to load on
-      // the way in (a slow moment on the server), try once more now rather
-      // than give up on a card we could have read.
-      .then(function (out) { return vocab ? out : loadVocab().then(function () { return out; }); })
-      .then(function (out) {
-        var words = (out.res && out.res.data && out.res.data.words) || [];
-        var got = YTCard.parse(words, out.width);
+  // Song titles: YouTube writes some as "Artist - Title"; both cards cut long
+  // ones off. A cut title is kept only if the pool can finish it.
+  function songsFrom(list) {
+    return (list || []).map(function (s) {
+      var t = vocab ? Vocab.stripArtistPrefix(s, vocab) : s;
+      if (Vocab.isCut(t)) {
+        var done = songVocab ? Vocab.complete(t, songVocab, { min: 6 }) : null;
+        return done && done.confidence !== 'none' ? done.name : '';
+      }
+      return songVocab ? Vocab.snap(t, songVocab).name : t;
+    }).filter(Boolean);
+  }
 
-        // Last resort: look for a known artist inside each unsplit line. OCR
-        // glues the columns together differently on different phones, so
-        // rather than keep guessing at the separator, use the 540 people's
-        // worth of real names we already have and take the longest tail that
-        // is one of them.
-        if (!got.found && got.raw && got.raw.length && vocab) {
-          var found = got.raw
-            .map(function (line) { return Vocab.findArtistIn(line, vocab, { minCount: 2 }); })
-            .filter(Boolean)
-            .map(function (g) { return g.name; });
-          var uniq = found.filter(function (n, i) { return found.indexOf(n) === i; });
-          if (uniq.length >= 3) {
-            say('Got it \u2014 ' + uniq.join(', '));
-            submitYT(uniq, []);
+  /*
+   * One reader, two places it lives: the YouTube Music panel and the
+   * "upload the slide instead" option under the Spotify link box.
+   */
+  function cardReader(cfg) {
+    var fileInput = document.getElementById(cfg.file);
+    var status = document.getElementById(cfg.status);
+    var check = document.getElementById(cfg.check);
+    var fields = document.getElementById(cfg.fields);
+    if (!fileInput || !status || !check || !fields) return;
+    var last = { songs: [], genre: '', minutes: null };
+
+    function say(msg, bad) {
+      status.textContent = msg || '';
+      status.hidden = !msg;
+      status.className = 'yt-status' + (bad ? ' is-bad' : '');
+    }
+
+    // Hand off to the same sheet the link path uses, so name, handle and
+    // consent are collected identically.
+    function submit(artists) {
+      if (typeof window.openSheetWith === 'function') {
+        window.openSheetWith({
+          artists: artists, songs: last.songs, source: cfg.source,
+          genre: last.genre, minutes: last.minutes
+        });
+      } else {
+        say('Got your artists, but the next step did not open. Reload and try again.', true);
+      }
+    }
+
+    function showFields(artists) {
+      fields.innerHTML = '';
+      for (var i = 0; i < 5; i++) {
+        var a = artists[i] || { name: '', confidence: 'none' };
+        var input = document.createElement('input');
+        input.type = 'text';
+        input.value = a.name || '';
+        input.placeholder = 'Artist ' + (i + 1);
+        input.setAttribute('aria-label', 'Artist ' + (i + 1));
+        if (a.confidence === 'none' && a.name) input.className = 'is-guess';
+        fields.appendChild(input);
+      }
+      check.hidden = false;
+    }
+
+    check.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var names = [].slice.call(fields.querySelectorAll('input'))
+        .map(function (i) { return i.value.trim(); })
+        .filter(Boolean);
+      if (names.length < 3) { say('We need at least three artists.', true); return; }
+      submit(names);
+    });
+
+    fileInput.addEventListener('change', function () {
+      var file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+      check.hidden = true;
+      last = { songs: [], genre: '', minutes: null };
+      say('Reading the ' + cfg.noun + '…');
+
+      Promise.all([loadVocab(), loadTesseract()])
+        .then(function () { return prepare(file); })
+        .then(function (prepped) {
+          say('Reading the ' + cfg.noun + '… this takes a few seconds the first time.');
+          return Tesseract.recognize(prepped.canvas, 'eng')
+            .then(function (res) { return { res: res, width: prepped.width }; });
+        })
+        // The names list is what rescues a messy read. If it failed to load on
+        // the way in (a slow moment on the server), try once more now rather
+        // than give up on a card we could have read.
+        .then(function (out) { return vocab ? out : loadVocab().then(function () { return out; }); })
+        .then(function (out) {
+          var words = (out.res && out.res.data && out.res.data.words) || [];
+          var got = YTCard.parse(words, out.width);
+
+          // Last resort: look for a known artist inside each unsplit line,
+          // using the names the pool already has.
+          if (!got.found && got.raw && got.raw.length && vocab) {
+            var found = got.raw
+              .map(function (line) { return Vocab.findArtistIn(line, vocab, { minCount: 2 }); })
+              .filter(Boolean)
+              .map(function (g) { return g.name; });
+            var uniq = found.filter(function (n, i) { return found.indexOf(n) === i; });
+            if (uniq.length >= 3) {
+              say('Got it — ' + uniq.join(', '));
+              submit(uniq);
+              return;
+            }
+          }
+
+          if (!got.found) {
+            // Put what it actually read on screen. Without it a failure is just
+            // a shrug, and there is no way to tell a bad photo from a bad parser.
+            if (got.raw && got.raw.length) console.warn('[tastebuds] read:', got.raw);
+            say(got.note === 'columns did not separate'
+              ? 'We could read the ' + cfg.noun + ' but not cleanly enough to tell the songs from the artists. It saw: “'
+                + String(got.raw && got.raw[0] || '').slice(0, 48)
+                + '”. Try a full screenshot rather than a crop, or type your top 5 artists instead.'
+              : cfg.wrong, true);
             return;
           }
-        }
 
-        if (!got.found) {
-          // Put what it actually read on screen. Without it a failure is just
-          // a shrug, and there is no way to tell a bad photo from a bad parser.
-          if (got.raw && got.raw.length) console.warn('[tastebuds] read:', got.raw);
-          say(got.note === 'columns did not separate'
-            ? 'We could read the card but not cleanly enough to tell the songs from the artists. It saw: \u201c'
-              + String(got.raw && got.raw[0] || '').slice(0, 48)
-              + '\u201d. Try a full screenshot rather than a crop, or type your top 5 artists instead.'
-            : 'That card does not have a top artists list on it. Open your Recap and use the summary card \u2014 the one with top songs and top artists side by side.', true);
-          return;
-        }
+          var artists = got.artists.map(artistFrom);
+          last.songs = songsFrom(got.songs);
+          last.genre = got.genre || '';
+          last.minutes = got.minutes || null;
 
-        var artists = got.artists.map(function (a) {
-          return vocab ? Vocab.snap(a, vocab) : { name: a, confidence: 'none' };
-        });
-        lastSongs = got.songs.map(function (s) {
-          var t = vocab ? Vocab.stripArtistPrefix(s, vocab) : s;
-          return songVocab ? Vocab.snap(t, songVocab).name : t;
-        });
+          var sure = artists.filter(function (a) { return a.confidence !== 'none'; }).length;
+          // A name the card cut off that the pool could not finish is a stem,
+          // not a name. Never send one without asking.
+          var stem = artists.some(function (a) { return a.confidence === 'none' && Vocab.isCut(a.from || ''); });
+          // Names that read cleanly but are simply new to the pool are fine to
+          // show for checking. Glued or overlong lines are not.
+          var tidy = artists.every(function (a) { return a.name && a.name.length <= 40 && !YTCard.looksJoined(a.name); });
 
-        var sure = artists.filter(function (a) { return a.confidence !== 'none'; }).length;
-
-        // Most of the time the names land cleanly and we say nothing. The
-        // fields only appear when something did not resolve, so the person
-        // is asked exactly when it is worth asking.
-        if (sure >= 4 && artists.length >= 4) {
-          say('Got it — ' + artists.map(function (a) { return a.name; }).join(', '));
-          submitYT(artists.map(function (a) { return a.name; }), lastSongs);
-        } else if (sure === 0 && vocab) {
-          // Nothing matched a name anyone in the pool has. Prefilling those
-          // as a "fix anything wrong" list invites people to accept nonsense,
-          // which is how five glued-together lines became somebody's artists.
-          say('We read something off that card but none of it looks like an artist. Type your top 5 instead \u2014 it only takes a moment.', true);
-          showFields([]);
-        } else {
-          say('Some of these we were not sure about. Check them before we go on.');
-          showFields(artists);
-        }
-      })
-      .catch(function (err) {
-        say((err && err.message) || 'Could not read that image. You can type your top 5 artists instead.', true);
-      });
-  });
-
-  function showFields(artists) {
-    fields.innerHTML = '';
-    for (var i = 0; i < 5; i++) {
-      var a = artists[i] || { name: '', confidence: 'none' };
-      var input = document.createElement('input');
-      input.type = 'text';
-      input.value = a.name || '';
-      input.placeholder = 'Artist ' + (i + 1);
-      input.setAttribute('aria-label', 'Artist ' + (i + 1));
-      if (a.confidence === 'none' && a.name) input.className = 'is-guess';
-      fields.appendChild(input);
-    }
-    check.hidden = false;
+          // Most of the time the names land cleanly and we say nothing. The
+          // fields only appear when something did not resolve, so the person
+          // is asked exactly when it is worth asking.
+          if (sure >= 4 && artists.length >= 4 && !stem) {
+            say('Got it — ' + artists.map(function (a) { return a.name; }).join(', '));
+            submit(artists.map(function (a) { return a.name; }));
+          } else if (sure === 0 && vocab && !tidy) {
+            // Nothing matched a name anyone in the pool has. Prefilling those
+            // as a "fix anything wrong" list invites people to accept nonsense,
+            // which is how five glued-together lines became somebody's artists.
+            say('We read something off that ' + cfg.noun + ' but none of it looks like an artist. Type your top 5 instead — it only takes a moment.', true);
+            showFields([]);
+          } else {
+            say('Some of these we were not sure about. Check them before we go on.');
+            showFields(artists);
+          }
+        })
+        .catch(function (err) {
+          say((err && err.message) || 'Could not read that image. You can type your top 5 artists instead.', true);
+        })
+        // Picking the same file again should read it again.
+        .then(function () { fileInput.value = ''; });
+    });
   }
 
-  check.addEventListener('submit', function (e) {
-    e.preventDefault();
-    var names = [].slice.call(fields.querySelectorAll('input'))
-      .map(function (i) { return i.value.trim(); })
-      .filter(Boolean);
-    if (names.length < 3) { say('We need at least three artists.', true); return; }
-    submitYT(names, lastSongs);
+  cardReader({
+    file: 'ytFile', status: 'ytStatus', check: 'ytCheck', fields: 'ytFields',
+    source: 'ytmusic', noun: 'card',
+    wrong: 'That card does not have a top artists list on it. Open your Recap and use the summary card — the one with top songs and top artists side by side.'
   });
 
-  // Hand off to the same sheet the Spotify path uses, so name, handle and
-  // consent are collected identically.
-  function submitYT(artists, songs) {
-    if (typeof window.openSheetWith === 'function') {
-      window.openSheetWith({ artists: artists, songs: songs, source: 'ytmusic' });
-    } else {
-      say('Got your artists, but the next step did not open. Reload and try again.', true);
-    }
-  }
+  cardReader({
+    file: 'spFile', status: 'spStatus', check: 'spCheck', fields: 'spFields',
+    source: 'spotifycard', noun: 'slide',
+    wrong: 'That slide does not have your top artists on it. Use the “Your Year in Music” slide — the one with top artists, top songs, minutes and genre.'
+  });
 })();

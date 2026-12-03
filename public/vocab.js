@@ -170,5 +170,37 @@
     return t;
   }
 
-  return { normName, looseName, distance, budget, makeVocab, snap, findArtistIn, stripArtistPrefix };
+  /**
+   * Finish a name the card cut off: "The Neighbourh..." -> "The Neighbourhood".
+   * Spotify truncates long names on the slide, so these arrive often. The
+   * stem has to begin a name someone in the pool listed (allowing a little
+   * OCR damage); the most listed one wins. Too short a stem says nothing.
+   */
+  function complete(raw, vocab, opts) {
+    const min = (opts && opts.min) || 4;
+    const stem = String(raw || '').replace(/\s*(…|\.{2,})\s*$/, '').trim();
+    const key = normName(stem);
+    const none = { name: stem, key, confidence: 'none', from: raw };
+    if (!vocab || key.length < min) return none;
+    let best = null;
+    for (const k of vocab.keys) {
+      if (k.length <= key.length || !k.startsWith(key)) continue;
+      const cand = vocab.byKey.get(k);
+      if (!best || cand.n > best.n) best = cand;
+    }
+    if (!best) {
+      const max = budget(key);
+      for (const k of vocab.keys) {
+        if (k.length <= key.length || max <= 0) continue;
+        if (distance(key, k.slice(0, key.length), max) > max) continue;
+        const cand = vocab.byKey.get(k);
+        if (!best || cand.n > best.n) best = cand;
+      }
+    }
+    return best ? { name: best.name, key: normName(best.name), confidence: 'close', from: raw } : none;
+  }
+
+  const isCut = (s) => /(…|\.{2,})\s*$/.test(String(s || ''));
+
+  return { normName, looseName, distance, budget, makeVocab, snap, findArtistIn, stripArtistPrefix, complete, isCut };
 });

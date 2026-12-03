@@ -1,5 +1,7 @@
 /**
- * Tastebuds — reading a YouTube Music Recap card.
+ * Tastebuds — reading a YouTube Music Recap card or a Spotify Wrapped
+ * "Your Year in Music" slide. Both are two lists side by side under a
+ * TOP ARTISTS / TOP SONGS heading, so one reader does both.
  *
  * Takes the words-with-boxes that Tesseract produces and returns the artists
  * and songs. Written against real OCR output of a real card, which is why it
@@ -18,7 +20,7 @@
 
   // Bullets come back as @ © ® and worse, and the numbers inside them are
   // usually lost entirely.
-  const BULLET = /^[\s@©®◎●⊙•*·.\-–—()[\]{}<>|¢€$%#"'`~^]+|^\d{1,2}[.)\s]+|^(?:QO|Q|O|0)\s+(?=\S)/;
+  const BULLET = /^[\s@©®◎●⊙•*·.\-–—()[\]{}<>|¢€$%#"'`~^]+|^\d{1,2}[.)]\s*|^\d\s+|^[1-5](?=[A-Z])|^(?:QO|Q|O|0)\s+(?=\S)/;
 
   // Not artist names: the stats block, the footer, the app's own furniture.
   const JUNK = /^(top|artists?|songs?|minutes?|listening|time|recap|youtube|music|my|listener|alignment)\b|^\d[\d,.\s]*$|youtube\.com|\.com\/|^[^a-z0-9]*$/i;
@@ -149,9 +151,52 @@
     return mids[Math.floor(mids.length / 2)];
   }
 
-  function textOfRow(row, lo, hi) {
-    return clean(row.words.filter((w) => w.cx >= lo && w.cx < hi).map((w) => w.text).join(' '));
+  // Words in a column split into runs wherever there is a gap far wider than
+  // a space. In a screenshot the next slide peeks in at the edge, and its
+  // first letters sit on the same rows as the list: "Tell Your Friends  Th".
+  // Keep only the run that starts nearest the column's heading.
+  function runs(ws, med) {
+    const out = [];
+    for (const w of ws) {
+      const last = out[out.length - 1];
+      if (last && w.x0 - last[last.length - 1].x1 <= med * 1.8) last.push(w);
+      else out.push([w]);
+    }
+    return out;
   }
+
+  function pickRun(rs, anchor) {
+    if (!rs.length) return [];
+    if (anchor != null) {
+      return rs.reduce((a, b) => (Math.abs(b[0].x0 - anchor) < Math.abs(a[0].x0 - anchor) ? b : a));
+    }
+    const letters = (r) => r.map((w) => w.text).join('').replace(/[^a-z]/gi, '').length;
+    return rs.reduce((a, b) => (letters(b) > letters(a) ? b : a));
+  }
+
+  function textOfRow(row, lo, hi, med, anchor) {
+    const ws = row.words.filter((w) => w.cx >= lo && w.cx < hi);
+    return clean(pickRun(runs(ws, med), anchor).map((w) => w.text).join(' '));
+  }
+
+  // The figure printed under a label, e.g. "Minutes Listened" -> "14,991",
+  // "Top Genre" -> "Pop Rap". Taken from the row directly below, from the run
+  // of words that starts nearest the label.
+  function valueUnder(rows, med, labelRe, firstRe) {
+    for (let i = 0; i < rows.length - 1; i++) {
+      const ws = rows[i].words;
+      const k = ws.findIndex((w) => labelRe.test(w.text));
+      if (k < 0) continue;
+      const lead = k > 0 && firstRe && firstRe.test(ws[k - 1].text) ? ws[k - 1] : ws[k];
+      const next = rows[i + 1];
+      if (next.cy - rows[i].cy > med * 4) return '';
+      return clean(pickRun(runs(next.words, med), lead.x0).map((w) => w.text).join(' '));
+    }
+    return '';
+  }
+
+  // Stats under the lists. Reaching one means the lists are over.
+  const STATS = /minutes\s+listened|top\s+genre|listening\s+time|listener\s+alignment/i;
 
   /**
    * words: tesseract.js data.words. Returns { artists, songs, found, note }.
@@ -181,6 +226,14 @@
         const aw = r.words.filter((w) => /artist/i.test(w.text));
         const hw = aw.length ? aw : r.words.filter((w) => /top/i.test(w.text));
         head = { cy: r.cy, cx: hw.reduce((s, w) => s + w.cx, 0) / hw.length };
+        // Where each list starts: the TOP in front of ARTISTS / SONGS.
+        const lead = (re) => {
+          const k = r.words.findIndex((w) => re.test(w.text));
+          if (k < 0) return null;
+          return k > 0 && /^top$/i.test(r.words[k - 1].text) ? r.words[k - 1].x0 : r.words[k].x0;
+        };
+        head.artistX = lead(/artist/i);
+        head.songX = lead(/^songs?$/i);
         break;
       }
     }
@@ -198,13 +251,14 @@
 
     // Walk down the column, stopping at the first big vertical jump — that is
     // the gap between the list and whatever block comes next.
-    function column(side, max) {
+    function column(side, max, anchor) {
       if (!side) return [];
       const out = [];
       let prevY = head.cy, firstGap = null;
       for (const r of rows) {
         if (r.cy <= head.cy + med * 0.5) continue;
-        const t = textOfRow(r, side[0], side[1]);
+        if (STATS.test(r.words.map((w) => w.text).join(' '))) break;
+        const t = textOfRow(r, side[0], side[1], med, anchor);
         if (!t) continue;
         const gap = r.cy - prevY;
         if (firstGap == null) firstGap = gap;
@@ -217,13 +271,15 @@
       return out;
     }
 
-    const artists = column(artistSide, 5);
-    const songs = column(songSide, 5).filter((s) => !truncated(s));
+    const artists = column(artistSide, 5, head.artistX);
+    // Cut-off titles ("The Party & The...") are kept: the page can often
+    // finish them from songs already in the pool, and drops the rest.
+    const songs = column(songSide, 5, head.songX);
 
     // If the split failed, each "artist" is a song and an artist glued
     // together by whatever the bullet turned into. Those names match nobody,
     // and submitting them looks like success and behaves like nothing.
-    const songRows = column(songSide, 5);
+    const songRows = songs;
     const gluedA = artists.length && artists.filter(looksJoined).length >= Math.ceil(artists.length / 2);
     const gluedS = songRows.length >= 3 && songRows.filter(looksJoined).length >= Math.ceil(songRows.length / 2);
     if (gluedA || gluedS) {
@@ -240,8 +296,13 @@
       return { artists: [], songs: [], found: false, note: 'columns did not separate', raw: glued };
     }
 
+    const genreText = valueUnder(rows, med, /^genre$/i, /^top$/i);
+    const genre = /^[a-z][a-z &'\-]{1,30}$/i.test(genreText) && genreText.split(' ').length <= 4 ? genreText : '';
+    const minText = valueUnder(rows, med, /^minutes$/i, null).replace(/[^\d]/g, '');
+    const minutes = minText && +minText >= 10 && +minText <= 600000 ? +minText : null;
+
     return {
-      artists, songs,
+      artists, songs, genre, minutes,
       found: artists.length > 0,
       note: artists.length ? '' : 'heading found but no names under it',
     };

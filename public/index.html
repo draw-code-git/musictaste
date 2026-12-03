@@ -13,7 +13,7 @@
      to a third party, and this page collects personal data. System stacks only.
      To use Instrument Serif, self-host the .woff2 in public/fonts/ and add an
      @font-face rule — do not link to fonts.googleapis.com. -->
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
 
@@ -57,12 +57,30 @@
 
   <p class="helper" id="helperSpotify">Wrapped → <a class="slide-link" href="which-slide.html" target="_blank" rel="noopener">“Your Year in Music”</a> slide → Share → Copy link. Or just type your top 5 artists.</p>
 
+  <div class="sp" id="spPanel">
+    <label class="sp-drop" id="spDrop">
+      <input type="file" id="spFile" accept="image/*" hidden>
+      <span class="sp-drop-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0L8 8m4-4 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </span>
+      <span>No link? <strong>Upload a screenshot</strong> instead</span>
+    </label>
+
+    <p class="yt-status" id="spStatus" hidden></p>
+
+    <form class="yt-check" id="spCheck" hidden autocomplete="off">
+      <p class="yt-check-title">We read these. Fix anything that looks wrong.</p>
+      <div class="yt-fields" id="spFields"></div>
+      <button type="submit" class="yt-go">Looks right, match me</button>
+    </form>
+  </div>
+
   <p class="card-hint" id="spotifyHint">
     <a class="card-thumb" href="which-slide.html" target="_blank" rel="noopener" aria-label="See which slide to share">
       <img src="which-slide-thumb.jpg" alt="" width="47" height="96" loading="lazy">
     </a>
     <span>This slide — the one with <strong>top artists</strong>, <strong>top songs</strong>,
-    minutes and genre all on it. <a href="which-slide.html" target="_blank" rel="noopener">See it bigger</a>.</span>
+    minutes and genre all on it. Link or screenshot, either works. <a href="which-slide.html" target="_blank" rel="noopener">See it bigger</a>.</span>
   </p>
 
   <div class="yt" id="ytPanel" hidden>
@@ -285,8 +303,8 @@
   </div>
 </div>
 
-<script src="vocab.js?v=3"></script>
-<script src="ytcard.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="vocab.js?v=4"></script>
+<script src="ytcard.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
