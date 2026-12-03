@@ -627,3 +627,11 @@ html, body {
 @media (max-width: 820px) {
   .yt { margin-top: 32px; }
 }
+
+/* The match, inside the card you see the moment you sign up. */
+.done-mine { margin: 18px 0 4px; text-align: left; }
+.done-mine .mine {
+  box-shadow: none; border: 1px solid var(--line);
+  padding: 18px 18px 16px; margin: 0;
+}
+.done-mine .mine-foot { display: none; }

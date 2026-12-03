@@ -611,9 +611,34 @@
 
     if (typeof count === 'number') {
       pos.textContent = count >= GOAL
-        ? 'You’re #' + count + ' in the pool. Matches are going out — watch your DMs.'
+        ? 'You’re #' + count + ' in the pool.'
         : 'You’re #' + count + ' in the pool.';
       paintGoal(count, DONE_GOAL);
+    }
+
+    // Show the match here, in front of them. It used to render on the page
+    // behind this card, so people saw a position number, a share prompt, and
+    // concluded they had not been matched at all.
+    var mineSlot = document.getElementById('doneMine');
+    if (mineSlot && typeof window.fetchMine === 'function') {
+      mineSlot.hidden = true;
+      var tries = 0;
+      var look = function () {
+        window.fetchMine().then(function (d) {
+          if (d && d.match && typeof window.renderMineInto === 'function') {
+            window.renderMineInto(mineSlot, d);
+            var h2 = done.querySelector('h2');
+            if (h2) h2.textContent = 'You\u2019re in. Here they are.';
+          } else if (d && (d.pending || (!d.match && !d.searching)) && tries < 4) {
+            // Their link is still being read; it usually lands within seconds.
+            tries++;
+            setTimeout(look, 1200);
+          } else if (d && d.searching && typeof window.renderMineInto === 'function') {
+            window.renderMineInto(mineSlot, d);
+          }
+        }).catch(function () { /* the page behind still has it */ });
+      };
+      look();
     }
 
     // The server already tried to read their link. If it couldn't, say so now,
@@ -699,7 +724,9 @@
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
 
-  function render(d) {
+  function render(d) { renderInto(panel, d); }
+
+  function renderInto(panel, d) {
     if (!d || !d.found) { panel.hidden = true; return; }
 
     if (d.locked) {
@@ -941,6 +968,14 @@
     if (note) note.textContent = 'Saved to your downloads.';
   }
 
+  // The done card needs exactly this, so it is shared rather than written twice.
+  window.renderMineInto = function (el, d) { renderInto(el, d); };
+  window.fetchMine = function () {
+    var who = recall();
+    if (!who || !who.handle) return Promise.resolve(null);
+    return ask(who.handle, who.platform).then(function (r) { return r.ok ? r.d : null; });
+  };
+
   window.loadMine = function () {
     var who = recall();
     if (!who || !who.handle) return;
@@ -1132,7 +1167,9 @@
         var got = YTCard.parse(words, out.width);
 
         if (!got.found) {
-          say('That card does not have a top artists list on it. Open your Recap and use the summary card — the one with top songs and top artists side by side.', true);
+          say(got.note === 'columns did not separate'
+            ? 'We could read the card but not cleanly enough to tell the songs from the artists. Try a full screenshot rather than a crop, or type your top 5 artists instead.'
+            : 'That card does not have a top artists list on it. Open your Recap and use the summary card \u2014 the one with top songs and top artists side by side.', true);
           return;
         }
 
@@ -1152,8 +1189,14 @@
         if (sure >= 4 && artists.length >= 4) {
           say('Got it — ' + artists.map(function (a) { return a.name; }).join(', '));
           submitYT(artists.map(function (a) { return a.name; }), lastSongs);
+        } else if (sure === 0) {
+          // Nothing matched a name anyone in the pool has. Prefilling those
+          // as a "fix anything wrong" list invites people to accept nonsense,
+          // which is how five glued-together lines became somebody's artists.
+          say('We read something off that card but none of it looks like an artist. Type your top 5 instead \u2014 it only takes a moment.', true);
+          showFields([]);
         } else {
-          say('');
+          say('Some of these we were not sure about. Check them before we go on.');
           showFields(artists);
         }
       })

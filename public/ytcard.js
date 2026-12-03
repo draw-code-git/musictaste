@@ -26,6 +26,13 @@
   const clean = (s) => String(s).replace(BULLET, '').replace(/\s+/g, ' ').trim();
   const truncated = (s) => /(…|\.\.\.)\s*$/.test(String(s));
 
+  // A bullet glyph with text either side, or a name far too long to be one:
+  // the signature of two columns read as a single line.
+  const looksJoined = (s) =>
+    /\S\s*[@©®◎●⊙€]+\s*\S/.test(String(s)) ||
+    String(s).length > 42;
+
+
   function rowsFrom(words) {
     const ws = words
       .filter((w) => w && String(w.text).trim())
@@ -85,7 +92,14 @@
     const { rows, med } = rowsFrom(words || []);
     if (!rows.length) return { artists: [], songs: [], found: false, note: 'no text' };
 
-    const width = pageWidth || Math.max(...rows.flatMap((r) => r.words.map((w) => w.x1)));
+    // Measured from the words, not taken on trust. Passing the canvas width
+    // while the OCR reports boxes in the original image's coordinates makes
+    // every proportional threshold below wrong, and the columns never split —
+    // which is exactly what happened in the browser while this passed here.
+    const seen = rows.flatMap((r) => r.words);
+    const right = Math.max.apply(null, seen.map((w) => w.x1));
+    const left = Math.min.apply(null, seen.map((w) => w.x0));
+    const width = Math.max(right - left, right, 1);
 
     // The heading tells us which column the artists are in. Without it we
     // cannot tell artists from songs, and guessing would be worse than asking.
@@ -132,6 +146,14 @@
     const artists = column(artistSide, 5);
     const songs = column(songSide, 5).filter((s) => !truncated(s));
 
+    // If the split failed, each "artist" is a song and an artist glued
+    // together by whatever the bullet turned into. Those names match nobody,
+    // and submitting them looks like success and behaves like nothing.
+    const joined = artists.filter(looksJoined).length;
+    if (artists.length && joined >= Math.ceil(artists.length / 2)) {
+      return { artists: [], songs: [], found: false, note: 'columns did not separate' };
+    }
+
     return {
       artists, songs,
       found: artists.length > 0,
@@ -139,5 +161,5 @@
     };
   }
 
-  return { parse, clean, truncated, BULLET, JUNK };
+  return { parse, clean, truncated, looksJoined, BULLET, JUNK };
 });
