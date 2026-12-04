@@ -70,7 +70,7 @@ const pick = (re, s) => {
 /** Splits "A, B, C" into names, tolerating "J. Cole" and "Tyler, The Creator". */
 function splitNames(str) {
   return String(str || '')
-    .split(/,\s*/)
+    .split(/\s*[,\u3001\uff0c\u060c]\s*/) // , 、 ， ،
     .map((x) => x.replace(/\\+/g, '').replace(/\s+/g, ' ').trim())
     .filter((x) => x && x.length <= 80);
 }
@@ -110,7 +110,54 @@ function parseWrappedShare(html) {
 
   out.genre = pick(/Top genre:\s*(.+?)\.?\s*$/i, alt);
 
+  // Not in English. Spotify writes this card in the sharer's own language —
+  // "Top de artistas: … Top de canciones: … Minutos de reproducción: 66.403.
+  // Género top: …" — and every one of those used to come back empty. The
+  // wording changes but the shape doesn't, so read it by shape.
+  if (!out.artists.length) {
+    const shaped = parseByShape(alt, out.storyType);
+    if (shaped) Object.assign(out, shaped);
+  }
+
   return out;
+}
+
+/**
+ * The "Your Year in Music" card (story_type summary-share) in any language:
+ * a title, then four "label: value" parts in a fixed order — artists, songs,
+ * minutes, genre. A label is a short phrase right after a full stop and
+ * right before a colon, so names with full stops in them ("J. Cole") are not
+ * mistaken for one: "Cole, Drake" has a comma before any colon.
+ */
+function parseByShape(alt, storyType) {
+  const t = String(alt || '').trim();
+  const marks = [];
+  const re = /(?:^|[.\u3002!\uff01]\s*)([^,.:\uff1a\u3001\uff0c\u3002\u060c]{2,40}?)\s*[:\uff1a]\s*/g;
+  let m;
+  while ((m = re.exec(t))) {
+    marks.push({ start: m.index, valueStart: m.index + m[0].length });
+    if (re.lastIndex === m.index) re.lastIndex++;
+  }
+  if (marks.length < 2) return null;
+  const parts = marks.map((mk, i) =>
+    t.slice(mk.valueStart, i + 1 < marks.length ? marks[i + 1].start : t.length).replace(/[.\u3002]\s*$/, '').trim());
+
+  // Minutes is the part that is only a number (66.403 / 66,403 / 66 403).
+  const k = parts.findIndex((p, i) => i >= 1 && /^[\d\s.,\u00a0\u202f']+$/.test(p) && /\d/.test(p));
+  // Only trust the shape on the summary card, or when it is unmistakably the
+  // summary layout (lists, then a number). Other cards — Top Songs, for one —
+  // also say "label: list", and their songs must never become artists.
+  if (storyType !== 'summary-share' && k < 2) return null;
+
+  const artists = rejoinNames(splitNames(parts[0]));
+  if (!artists.length || artists.length > 10) return null;
+  const songs = k >= 2 ? splitNames(parts[1]) : (parts.length > 1 && k !== 1 ? splitNames(parts[1]) : []);
+  // Off the summary card, only the full summary layout counts: two lists of
+  // at least three, then the number. Anything less is some other card.
+  if (storyType !== 'summary-share' && (k !== 2 || artists.length < 3 || songs.length < 3)) return null;
+  const minutes = k >= 1 ? Number(parts[k].replace(/\D/g, '')) || null : null;
+  const genre = k >= 1 && parts[k + 1] ? parts[k + 1] : '';
+  return { artists, songs: songs.length <= 10 ? songs : [], minutes, genre };
 }
 
 async function fetchWrapped(url) {
@@ -195,4 +242,4 @@ if (require.main === module) {
   main().catch((e) => { console.error('failed:', e.message); process.exit(1); });
 }
 
-module.exports = { parseWrappedShare, cleanShareUrl, fetchWrapped };
+module.exports = { parseWrappedShare, parseByShape, cleanShareUrl, fetchWrapped };

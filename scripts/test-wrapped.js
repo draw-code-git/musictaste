@@ -1,0 +1,79 @@
+/**
+ * Tastebuds — checks for reading a Wrapped share card.
+ *
+ *   node scripts/test-wrapped.js
+ *
+ * The Spanish one is a real card that came back empty before the reader
+ * stopped depending on English labels. The others are built in the same
+ * shape: the wording is a guess at those languages, the structure is not.
+ */
+const assert = require('assert');
+const { parseWrappedShare } = require('./resolve');
+
+let failed = 0;
+const t = (name, fn) => {
+  try { fn(); console.log('  pass  ' + name); }
+  catch (e) { failed++; console.log('  FAIL  ' + name + '\n        ' + e.message); }
+};
+// The page carries the card as escaped JSON, like this.
+const page = (alt, story = 'summary-share') =>
+  `<script>self.__next_f.push([1,"{\\"shareData\\":{\\"sender_name\\":\\"From Lu\\",\\"image_alt\\":\\"${alt.replace(/"/g, '\\\\\\"')}\\",\\"entity_links\\":[],\\"story_type\\":\\"${story}\\",\\"year\\":\\"YEAR_2026\\"}}"])</script>`;
+const read = (alt, story) => parseWrappedShare(page(alt, story));
+
+console.log('\nreal cards');
+t('Spanish (the link that failed)', () => {
+  const r = read("La música de mi año. Top de artistas: chandol, Trickle, BoyWithUke, El Cuarteto De Nos, Perfecto Miserable. Top de canciones: Breakfast in Bed, Check Up, 2002, What's the Rush?, Feel This Way. Minutos de reproducción: 66.403. Género top: Indie rock español.");
+  assert.deepStrictEqual(r.artists, ['chandol', 'Trickle', 'BoyWithUke', 'El Cuarteto De Nos', 'Perfecto Miserable']);
+  assert.deepStrictEqual(r.songs, ['Breakfast in Bed', 'Check Up', '2002', "What's the Rush?", 'Feel This Way']);
+  assert.strictEqual(r.minutes, 66403);
+  assert.strictEqual(r.genre, 'Indie rock español');
+});
+t('English is read exactly as before', () => {
+  const r = read('My Year in Music. Top artists: The Weeknd, Drake, J. Cole, Tyler, The Creator, Kanye West. Top songs: Often, Starboy, Die For You, No Role Modelz, Runaway. Minutes listened: 14,991. Top genre: Pop Rap.');
+  assert.deepStrictEqual(r.artists, ['The Weeknd', 'Drake', 'J. Cole', 'Tyler, The Creator', 'Kanye West']);
+  assert.strictEqual(r.songs.length, 5);
+  assert.strictEqual(r.minutes, 14991);
+  assert.strictEqual(r.genre, 'Pop Rap');
+});
+
+console.log('\nsame shape, other languages');
+const shaped = [
+  ['Portuguese', 'Minha música do ano. Top artistas: Anitta, J. Cole, Drake, Tyler, The Creator, Matuê. Top músicas: Envolver, Middle Child, Rich Flex, EARFQUAKE, Kenny G. Minutos ouvidos: 41.020. Gênero top: Funk.'],
+  ['French', 'Ma musique de l’année. Top artistes : Aya Nakamura, J. Cole, Drake, Tyler, The Creator, Ninho. Top titres : Djadja, Middle Child, Rich Flex, EARFQUAKE, Jefe. Minutes d’écoute : 41 020. Genre top : Rap français.'],
+  ['German', 'Mein Jahr in Musik. Top-Artists: Apache 207, J. Cole, Drake, Tyler, The Creator, Luciano. Top-Songs: Roller, Middle Child, Rich Flex, EARFQUAKE, Beautiful Girl. Gehörte Minuten: 41.020. Top-Genre: Deutschrap.'],
+  ['Indonesian', 'Musikku tahun ini. Artis teratas: Tulus, J. Cole, Drake, Tyler, The Creator, Hindia. Lagu teratas: Hati-Hati di Jalan, Middle Child, Rich Flex, EARFQUAKE, Evaluasi. Menit didengarkan: 41.020. Genre teratas: Pop Indonesia.'],
+  ['Japanese punctuation', '今年の音楽。トップアーティスト：YOASOBI、J. Cole、Drake、Tyler, The Creator、Vaundy。トップソング：アイドル、Middle Child、Rich Flex、EARFQUAKE、怪獣の花唄。再生時間（分）：41,020。トップジャンル：J-Pop。'],
+];
+for (const [lang, alt] of shaped) {
+  t(lang, () => {
+    const r = read(alt);
+    assert.strictEqual(r.artists.length, 5, 'artists: ' + JSON.stringify(r.artists));
+    assert.ok(r.artists.includes('J. Cole'), 'J. Cole kept whole: ' + JSON.stringify(r.artists));
+    assert.ok(r.artists.includes('Tyler, The Creator'), 'Tyler kept whole: ' + JSON.stringify(r.artists));
+    assert.strictEqual(r.songs.length, 5, 'songs: ' + JSON.stringify(r.songs));
+    assert.strictEqual(r.minutes, 41020);
+    assert.ok(r.genre.length > 1, 'genre: ' + r.genre);
+  });
+}
+
+console.log('\nmust stay empty');
+t('a Top Songs card in Spanish is not read as artists', () => {
+  const r = read('Mis canciones top. Canciones top: Breakfast in Bed, Check Up, 2002, What\'s the Rush?, Feel This Way.', 'top-songs');
+  assert.deepStrictEqual(r.artists, []);
+});
+t('an Audio Twin card is not read as artists', () => {
+  const r = read('Tu gemelo de audio. Ciudad: Berlín. Edad: 24. Signo: Virgo.', 'audio-twin');
+  assert.deepStrictEqual(r.artists, []);
+});
+
+t('a card with a number in third place is still not artists', () => {
+  const r = read('Tu gemelo de audio. Ciudad: Berlín. Signo: Virgo. Edad: 24. Hora: Noche.', 'audio-twin');
+  assert.deepStrictEqual(r.artists, []);
+});
+t('the summary layout is read even if Spotify renames the card', () => {
+  const r = read('La música de mi año. Top de artistas: chandol, Trickle, BoyWithUke, El Cuarteto De Nos, Perfecto Miserable. Top de canciones: Breakfast in Bed, Check Up, 2002, What\'s the Rush?, Feel This Way. Minutos de reproducción: 66.403. Género top: Indie rock español.', 'summary-share-v2');
+  assert.strictEqual(r.artists.length, 5);
+});
+
+console.log(failed ? `\n${failed} failed\n` : '\nall good\n');
+process.exit(failed ? 1 : 0);
