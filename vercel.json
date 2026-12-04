@@ -25,10 +25,10 @@
   ],
   "functions": {
     "api/resolve.js": {
-      "maxDuration": 10
+      "maxDuration": 30
     },
     "api/insights.js": {
-      "maxDuration": 10
+      "maxDuration": 30
     }
   }
 }

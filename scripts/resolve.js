@@ -160,17 +160,33 @@ function parseByShape(alt, storyType) {
   return { artists, songs: songs.length <= 10 ? songs : [], minutes, genre };
 }
 
-async function fetchWrapped(url) {
+async function fetchWrapped(url, opts) {
   const target = cleanShareUrl(url);
   if (!target) throw new Error('not a Wrapped share link');
 
-  const res = await fetch(process.env.WRAPPED_BASE ? target.replace('https://www.spotify.com', process.env.WRAPPED_BASE) : target, {
-    headers: { 'User-Agent': UA, 'Accept-Language': 'en' },
-    redirect: 'follow',
-  });
-  if (!res.ok) throw new Error('HTTP ' + res.status);
+  // A page that never answers would hold the whole function past its limit
+  // (Vercel then shows "This request timed out"). Give up on it instead; a
+  // timeout is not remembered as a dead link, so it is tried again later.
+  const ms = Number((opts && opts.timeoutMs) || process.env.WRAPPED_TIMEOUT_MS || 5000);
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), ms);
+  let html;
+  try {
+    const res = await fetch(process.env.WRAPPED_BASE ? target.replace('https://www.spotify.com', process.env.WRAPPED_BASE) : target, {
+      headers: { 'User-Agent': UA, 'Accept-Language': 'en' },
+      redirect: 'follow',
+      signal: ctl.signal,
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    html = await res.text();
+  } catch (e) {
+    if (e.name === 'AbortError') throw new Error('Spotify took longer than ' + ms / 1000 + 's to answer');
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
 
-  const data = parseWrappedShare(await res.text());
+  const data = parseWrappedShare(html);
   if (!data.artists.length) {
     // Carry what the card actually said. Without it we can only guess which
     // Wrapped card people are sharing instead, and whether it holds anything
