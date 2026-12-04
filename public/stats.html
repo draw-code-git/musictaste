@@ -533,6 +533,21 @@
       'Re-sharing the right slide, or uploading a screenshot of it, puts them in.'),
       table(d.notIn.slice(0, 200), [
         ['Person', function (p) { return profile(p); }],
+        ['What their link was', function (p) {
+          var n = p.note || '';
+          var kind = /audio twin|s[oó]sia|kembaran|outro eu|sosie|gemelo|zwilling|gemello/i.test(n) ? 'Audio Twin'
+            : /top songs|canciones|músicas top|titres|lagu teratas/i.test(n) ? 'Top Songs'
+            : /listening place|lugar|endroit/i.test(n) ? 'Listening place'
+            : /connected|conectad|connect/i.test(n) ? 'Blend (“how we’re connected”)'
+            : /first song|primera canci/i.test(n) ? 'First song of the year'
+            : /musical self|personality|personalidad/i.test(n) ? 'Musical self'
+            : n ? '' : 'not read yet';
+          var td = el('td');
+          if (kind) add(td, el('span', 'tag', kind));
+          if (n && !kind) add(td, el('span', 'muted', n.length > 70 ? n.slice(0, 70) + '…' : n));
+          if (n) td.title = n;
+          return td;
+        }],
         ['When', function (p) { return el('td', 'n', ago(p.at)); }],
         ['Their link', function (p) {
           if (!p.link) return el('td', 'muted', '—');
