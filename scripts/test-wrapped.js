@@ -56,7 +56,37 @@ for (const [lang, alt] of shaped) {
   });
 }
 
+console.log('\nthe Top Artists slide on its own');
+t('English Top Artists card (real)', () => {
+  const r = read('My top artists of 2026: BTS, Evanescence, The Marías, Nirvana, Jin', '');
+  assert.deepStrictEqual(r.artists, ['BTS', 'Evanescence', 'The Marías', 'Nirvana', 'Jin']);
+  assert.deepStrictEqual(r.songs, []);
+});
+t('Spanish Top Artists card', () => {
+  const r = read('Mis artistas top de 2026: Bad Bunny, Rosalía, Quevedo, Feid, Karol G.', '');
+  assert.deepStrictEqual(r.artists, ['Bad Bunny', 'Rosalía', 'Quevedo', 'Feid', 'Karol G']);
+});
+t('Top Artists card keeps "Tyler, The Creator" and "J. Cole" whole', () => {
+  const r = read('My top artists of 2026: Tyler, The Creator, J. Cole, Drake, SZA, Kendrick Lamar', '');
+  assert.deepStrictEqual(r.artists, ['Tyler, The Creator', 'J. Cole', 'Drake', 'SZA', 'Kendrick Lamar']);
+});
+
 console.log('\nmust stay empty');
+t('Top Songs card (real)', () => {
+  assert.deepStrictEqual(read('My Top Songs of 2026: Tere Liye, Him & I, Chammak Challo, Sheesha, Ishq Bulaava', '').artists, []);
+});
+t('Blend card (real)', () => {
+  assert.deepStrictEqual(read('How we’re connected: We both jump from Sachin-Jigar to Ariana Grande without missing a beat.', '').artists, []);
+});
+t('First song card (real)', () => {
+  assert.deepStrictEqual(read('My first song of 2026: Blood On The Leaves by Kanye West', '').artists, []);
+});
+t('Audio Twin card (real)', () => {
+  assert.deepStrictEqual(read('My audio twin in 2026: Located close to Krakow, Poland. Age: 23. Star sign: Taurus. Usually listens: Afternoon. Joined Spotify: December 2017.', '').artists, []);
+});
+t('Listening place card (real)', () => {
+  assert.deepStrictEqual(read('My listening place: Below stormy clouds in my feelings. Because I listened to introspective lyrics and emotional heavyweights.', '').artists, []);
+});
 t('a Top Songs card in Spanish is not read as artists', () => {
   const r = read('Mis canciones top. Canciones top: Breakfast in Bed, Check Up, 2002, What\'s the Rush?, Feel This Way.', 'top-songs');
   assert.deepStrictEqual(r.artists, []);

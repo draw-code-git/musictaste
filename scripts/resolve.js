@@ -119,7 +119,31 @@ function parseWrappedShare(html) {
     if (shaped) Object.assign(out, shaped);
   }
 
+  // The Top Artists slide on its own: "My top artists of 2026: BTS,
+  // Evanescence, The Marías, Nirvana, Jin". Five artists and nothing else,
+  // which is exactly what matching runs on, so take it; songs, minutes and
+  // genre stay empty and cost nothing.
+  if (!out.artists.length) {
+    const only = parseTopArtistsCard(alt);
+    if (only) out.artists = only;
+  }
+
   return out;
+}
+
+// One "label: list" and nothing more, where the label talks about artists
+// (in a few languages) and never about songs. The Top Songs slide has the
+// same shape, and its songs must never become artists.
+const ARTIST_WORD = /artist|künstler|kunstler|\bartis\b|アーティスト|아티스트|艺人|歌手|исполнител|sanatçı|artyst/i;
+const SONG_WORD = /song|canci|músic|music|titre|lagu|曲|노래|песн|şarkı|piosen|track|tema/i;
+
+function parseTopArtistsCard(alt) {
+  const m = String(alt || '').trim().match(/^([^:\uff1a]{2,60}?)\s*[:\uff1a]\s*([^:\uff1a]+?)[.\u3002]?\s*$/);
+  if (!m) return null;
+  const label = m[1];
+  if (/[.\u3002]/.test(label) || !ARTIST_WORD.test(label) || SONG_WORD.test(label)) return null;
+  const list = rejoinNames(splitNames(m[2]));
+  return list.length >= 3 && list.length <= 10 ? list : null;
 }
 
 /**
