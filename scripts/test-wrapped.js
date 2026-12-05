@@ -105,5 +105,33 @@ t('the summary layout is read even if Spotify renames the card', () => {
   assert.strictEqual(r.artists.length, 5);
 });
 
+console.log('\nnumbers are not artists');
+t('a figure before the lists is skipped (the "44" bug)', () => {
+  const r = read('Мой год в музыке. Возраст прослушивания: 44. Топ исполнителей: Король и Шут, Макс Корж, Платина, ЩЕНКИ, УННВ. Топ треков: Баня, Икар, Стиралка, Контракт, Рапапам. Минут прослушивания: 52 113. Топ жанр: Русский рэп.');
+  assert.deepStrictEqual(r.artists, ['Король и Шут', 'Макс Корж', 'Платина', 'ЩЕНКИ', 'УННВ']);
+  assert.deepStrictEqual(r.songs, ['Баня', 'Икар', 'Стиралка', 'Контракт', 'Рапапам']);
+  assert.strictEqual(r.minutes, 52113);
+  assert.strictEqual(r.genre, 'Русский рэп');
+});
+t('a card that is only figures gives no artists', () => {
+  const r = read('Моя музыка. Возраст прослушивания: 44. Минут: 52 113.');
+  assert.deepStrictEqual(r.artists, []);
+});
+t('English with a number where the artists go gives no artists', () => {
+  const r = read('My Year in Music. Top artists: 37. Minutes listened: 14,991.');
+  assert.deepStrictEqual(r.artists, []);
+});
+t('a real artist made of digits still counts among others', () => {
+  const r = read('My Year in Music. Top artists: 311, Drake, SZA, 50 Cent, Doja Cat. Top songs: A, B, C, D, E. Minutes listened: 1,000. Top genre: Pop.');
+  assert.strictEqual(r.artists.length, 5);
+});
+const { hasArtists } = require('../lib/names');
+t('a stored ["44"] counts as unread', () => {
+  assert.strictEqual(hasArtists('["44"]'), false);
+  assert.strictEqual(hasArtists('["37", "12"]'), false);
+  assert.strictEqual(hasArtists('["311", "Drake"]'), true);
+  assert.strictEqual(hasArtists('[]'), false);
+});
+
 console.log(failed ? `\n${failed} failed\n` : '\nall good\n');
 process.exit(failed ? 1 : 0);

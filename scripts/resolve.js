@@ -25,7 +25,7 @@
  */
 
 const path = require('path');
-const { rejoinNames } = require('../lib/names');
+const { rejoinNames, onlyNumbers } = require('../lib/names');
 
 const DB_PATH = process.env.DB_PATH || path.join(__dirname, '..', 'data', 'tastebuds.db');
 const FORCE = process.argv.includes('--force');
@@ -109,6 +109,7 @@ function parseWrappedShare(html) {
   if (mins) out.minutes = Number(mins.replace(/,/g, ''));
 
   out.genre = pick(/Top genre:\s*(.+?)\.?\s*$/i, alt);
+  if (onlyNumbers(out.artists)) out.artists = [];
 
   // Not in English. Spotify writes this card in the sharer's own language —
   // "Top de artistas: … Top de canciones: … Minutos de reproducción: 66.403.
@@ -163,8 +164,14 @@ function parseByShape(alt, storyType) {
     if (re.lastIndex === m.index) re.lastIndex++;
   }
   if (marks.length < 2) return null;
-  const parts = marks.map((mk, i) =>
+  const all = marks.map((mk, i) =>
     t.slice(mk.valueStart, i + 1 < marks.length ? marks[i + 1].start : t.length).replace(/[.\u3002]\s*$/, '').trim());
+  // A line before the lists that is just a figure ("listening age: 44") is
+  // not the artists. Skip any such lines at the front; the lists come after.
+  let lead = 0;
+  while (lead < all.length - 1 && /\d/.test(all[lead]) && !/[,\u3001\uff0c\u060c]/.test(all[lead]) && all[lead].split(/\s+/).length <= 3) lead++;
+  const parts = all.slice(lead);
+  if (parts.length < 2) return null;
 
   // Minutes is the part that is only a number (66.403 / 66,403 / 66 403).
   const k = parts.findIndex((p, i) => i >= 1 && /^[\d\s.,\u00a0\u202f']+$/.test(p) && /\d/.test(p));
@@ -174,7 +181,7 @@ function parseByShape(alt, storyType) {
   if (storyType !== 'summary-share' && k < 2) return null;
 
   const artists = rejoinNames(splitNames(parts[0]));
-  if (!artists.length || artists.length > 10) return null;
+  if (!artists.length || artists.length > 10 || onlyNumbers(artists)) return null;
   const songs = k >= 2 ? splitNames(parts[1]) : (parts.length > 1 && k !== 1 ? splitNames(parts[1]) : []);
   // Off the summary card, only the full summary layout counts: two lists of
   // at least three, then the number. Anything less is some other card.
