@@ -23,3 +23,6 @@ covers-originals/
 # Generated promo images. Rerun scripts/promo.js to rebuild.
 promo/*.png
 promo/*.svg
+
+# Clout cards hold real handles; made locally, never committed
+promo/clout/

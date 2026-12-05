@@ -95,6 +95,7 @@
   <a class="back" href="/">← back to the site</a>
   <div class="bar-top">
     <h1>Stats</h1>
+    <button type="button" class="refresh" id="download" hidden>Download data</button>
     <button type="button" class="refresh" id="refresh" hidden>Refresh</button>
   </div>
   <p class="sub" id="sub">Only for you: this page needs your admin key.</p>
@@ -120,6 +121,7 @@
   var form = document.getElementById('keyForm');
   var keyErr = document.getElementById('keyErr');
   var refreshBtn = document.getElementById('refresh');
+  var downloadBtn = document.getElementById('download');
   var tip = document.getElementById('tip');
   var fmt = new Intl.NumberFormat('en');
   var data = null;
@@ -561,6 +563,7 @@
     app.hidden = false;
     app.classList.remove('loading');
     refreshBtn.hidden = false;
+    downloadBtn.hidden = false;
   }
 
   // ------------------------------------------------------------ loading
@@ -598,6 +601,17 @@
     keyErr.hidden = true;
     sub.textContent = 'Working it out…';
     load(document.getElementById('key').value.trim());
+  });
+  // The whole result as a file, for scripts/clout-cards.js to draw from.
+  downloadBtn.addEventListener('click', function () {
+    if (!data) return;
+    var blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'tastebuds-stats.json';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   });
   refreshBtn.addEventListener('click', function () {
     var k = null;
