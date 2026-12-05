@@ -129,8 +129,8 @@ function tabloid(p) {
     ${T(56, 800, 'ALREADY.', 252, 'anton', ink)}
     <polygon points="${star(860, 430, 150, 118, 18, 0.1)}" fill="#ffd400" stroke="${ink}" stroke-width="3"/>
     <g transform="rotate(-12 860 430)">
-      ${T(860, 418, p.score + '%', 92, 'anton', ink, 'text-anchor="middle"')}
-      ${T(860, 466, 'MATCH', 38, 'anton', red, 'text-anchor="middle" letter-spacing="4"')}
+      ${T(860, 441, p.score + '%', 80, 'anton', ink, 'text-anchor="middle"')}
+      ${T(862, 481, 'MATCH', 32, 'anton', red, 'text-anchor="middle" letter-spacing="4"')}
     </g>
     ${subLines.map((l, i) => C(subLines.length > 1 ? 846 + i * 42 : 868, l, subSize, 'italic', ink, 'font-style="italic"')).join('')}
     ${C(subLines.length > 1 ? 932 : 914, 'Sources close to the pair say it is “not a coincidence.”', 30, 'sans', '#444')}
