@@ -460,7 +460,7 @@
         meterList(d.bonds, {
           label: function (a) { return a.name; },
           value: function (a) { return a.count; },
-          tip: function (a) { return [a.name + ' is in ' + a.count + ' people’s #1 match', 'listed by ' + a.listedBy + ' people']; },
+          tip: function (a) { return [fmt.format(a.count) + (a.count === 1 ? ' person shares ' : ' people share ') + a.name + ' with their #1 match', 'listed by ' + fmt.format(a.listedBy) + ' people in all']; },
         })),
       add(card('s-together', 'Artists that go together',
         'Pairs that turn up in the same top 5 most often. “vs chance” is how many times more often than if lists were random.'),
