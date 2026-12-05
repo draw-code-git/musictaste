@@ -60,9 +60,10 @@ const F = {
   script: "'TeX Gyre Chorus', 'Snell Roundhand', 'Brush Script MT', cursive",
   sans: "Inter, Poppins, Helvetica, Arial, sans-serif",
   mono: "'Anonymous Pro', 'Courier New', Courier, monospace",
+  lora: "Lora, Georgia, 'Times New Roman', serif",
 };
 // Rough average glyph widths (fraction of font size), to fit text to a width.
-const WIDTH = { anton: 0.46, serif: 0.5, italic: 0.46, script: 0.4, sans: 0.56, sansB: 0.62, mono: 0.55 };
+const WIDTH = { lora: 0.52, anton: 0.46, serif: 0.5, italic: 0.46, script: 0.4, sans: 0.56, sansB: 0.62, mono: 0.55 };
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const fit = (t, maxW, size, kind, min) => Math.max(min || 10, Math.min(size, maxW / (Math.max(1, [...String(t)].length) * WIDTH[kind])));
 const clip = (t, n) => ([...t].length > n ? [...t].slice(0, n - 1).join('') + '…' : t);
@@ -105,17 +106,29 @@ function facts(p) {
 // ------------------------------------------------------------ 1. tabloid
 function tabloid(p) {
   const f = facts(p);
-  const ink = '#141414', red = '#d7261e', paper = '#efe9dc';
+  const ink = '#141414', red = '#c8221b', paper = '#efe9dc', hair = '#b9b2a3';
   const evid = (f.a >= 3 ? p.shared : p.sharedSongs).slice(0, 5);
   const sub1 = `${at(p.a)} and ${at(p.b)} have ${f.lead}.`;
   const subLines = fit(sub1, 920, 44, 'italic', 26) >= 34 ? [sub1] : [`${at(p.a)} and ${at(p.b)}`, `have ${f.lead}.`];
   const subSize = Math.min(...subLines.map((l) => fit(l, 920, 44, 'italic', 24)));
-  const rowH = evid.length >= 5 ? 46 : 52;
+  // Lower half: two newspaper columns, the evidence and an "Inside" teaser.
+  const top = subLines.length > 1 ? 978 : 972;
+  const rowH = evid.length >= 5 ? 48 : 54;
   const rows = evid.map((x, i) => {
-    const y = 1036 + i * rowH;
-    return `<rect x="96" y="${y - 30}" width="30" height="30" fill="none" stroke="${ink}" stroke-width="3"/>
-      <path d="M101,${y - 16} l8,9 l15,-20" fill="none" stroke="${red}" stroke-width="5" stroke-linecap="round"/>
-      ${T(146, y - 4, clip(x, 26), fit(clip(x, 26), 460, 38, 'sansB', 24), 'sans', ink, 'font-weight="700"')}`;
+    const y = top + 70 + i * rowH;
+    return `${T(72, y, String(i + 1), 32, 'lora', red, 'font-weight="bold"')}
+      ${T(112, y, clip(x, 26), fit(clip(x, 26), 500, 34, 'lora', 22), 'lora', ink, 'font-weight="bold"')}
+      ${i < evid.length - 1 ? `<line x1="70" y1="${y + 16}" x2="620" y2="${y + 16}" stroke="${hair}" stroke-width="1"/>` : ''}`;
+  }).join('');
+  const count = f.a >= 3 ? `${cap(word(f.a))} shared top artists` : `${cap(word(f.s))} shared top songs`;
+  const teasers = [p.sameNo1 && 'Same #1 artist', p.mutual && 'Each other’s #1 match', count, 'What the algorithm saw']
+    .filter(Boolean).slice(0, 4);
+  const pages = [2, 4, 6, 9];
+  const inside = teasers.map((t, i) => {
+    const y = top + 70 + i * 54, end = 664 + [...t].length * 0.45 * 28 + 10;
+    return `${T(664, y, t, 28, 'italic', ink, 'font-style="italic"')}
+      <line x1="${end.toFixed(0)}" y1="${y - 6}" x2="958" y2="${y - 6}" stroke="${ink}" stroke-width="2" stroke-dasharray="2 6"/>
+      ${T(1010, y, 'P. ' + pages[i], 22, 'sans', ink, 'text-anchor="end" font-weight="700"')}`;
   }).join('');
   return svg(`
     <defs><pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="4.5" cy="4.5" r="1.1" fill="#000" opacity="0.07"/></pattern></defs>
@@ -127,23 +140,20 @@ function tabloid(p) {
     <line x1="50" y1="272" x2="1030" y2="272" stroke="${ink}" stroke-width="1.5"/>
     ${T(56, 560, 'KISS', 330, 'anton', ink)}
     ${T(56, 800, 'ALREADY.', 252, 'anton', ink)}
-    <polygon points="${star(860, 430, 150, 118, 18, 0.1)}" fill="#ffd400" stroke="${ink}" stroke-width="3"/>
-    <g transform="rotate(-12 860 430)">
-      ${T(860, 441, p.score + '%', 80, 'anton', ink, 'text-anchor="middle"')}
-      ${T(862, 481, 'MATCH', 32, 'anton', red, 'text-anchor="middle" letter-spacing="4"')}
-    </g>
+    <rect x="660" y="318" width="350" height="244" fill="${ink}"/>
+    <rect x="660" y="318" width="350" height="48" fill="${red}"/>
+    ${T(835, 352, 'EXCLUSIVE', 26, 'anton', '#fff', 'text-anchor="middle" letter-spacing="8"')}
+    ${T(835, 500, p.score + '%', 132, 'anton', '#fff', 'text-anchor="middle"')}
+    ${T(835, 540, 'MATCH', 22, 'sans', '#d8d2c4', 'text-anchor="middle" font-weight="700" letter-spacing="10"')}
     ${subLines.map((l, i) => C(subLines.length > 1 ? 846 + i * 42 : 868, l, subSize, 'italic', ink, 'font-style="italic"')).join('')}
     ${C(subLines.length > 1 ? 932 : 914, 'Sources close to the pair say it is “not a coincidence.”', 30, 'sans', '#444')}
-    ${T(72, subLines.length > 1 ? 982 : 978, f.a >= 3 ? 'THE EVIDENCE' : 'THE SONGS', 28, 'anton', red, 'letter-spacing="4"')}
-    <rect x="70" y="992" width="560" height="${evid.length * rowH + 26}" fill="none" stroke="${ink}" stroke-width="2"/>
+    ${T(70, top, f.a >= 3 ? 'THE EVIDENCE' : 'THE SONGS', 28, 'anton', red, 'letter-spacing="4"')}
+    <line x1="70" y1="${top + 14}" x2="620" y2="${top + 14}" stroke="${ink}" stroke-width="3"/>
     ${rows}
-    <g transform="translate(660 992)">
-      <rect width="350" height="${Math.max(250, evid.length * rowH + 26)}" fill="${ink}"/>
-      ${T(175, 70, 'INSIDE:', 30, 'anton', '#ffd400', 'text-anchor="middle" letter-spacing="3"')}
-      ${T(175, 120, p.sameNo1 ? 'Same #1 artist' : (f.s ? `${cap(word(f.s))} songs in common` : 'The full match'), 28, 'sans', '#fff', 'text-anchor="middle"')}
-      ${T(175, 165, p.mutual ? 'They’re each other’s #1' : 'Found by the algorithm', 28, 'sans', '#fff', 'text-anchor="middle"')}
-      ${heart(175, 225, 0.9, red)}
-    </g>
+    <line x1="640" y1="${top - 26}" x2="640" y2="${H - 116}" stroke="${hair}" stroke-width="1"/>
+    ${T(664, top, 'INSIDE', 28, 'anton', red, 'letter-spacing="4"')}
+    <line x1="664" y1="${top + 14}" x2="1010" y2="${top + 14}" stroke="${ink}" stroke-width="3"/>
+    ${inside}
     <rect x="0" y="${H - 90}" width="${W}" height="90" fill="${ink}"/>
     ${C(H - 32, `FIND YOUR OWN SCANDAL AT ${URL.toUpperCase()}`, 30, 'sans', '#fff', 'font-weight="700" letter-spacing="2"')}
   `, paper);
