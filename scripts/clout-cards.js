@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
  * Post cards for the pool's most unreal pairs — same 4+ top artists or 3+ top
- * songs — to tag on X. Six designs per pair, 1080x1350, plus the copy for
+ * songs — to tag on X. Fifteen designs per pair, 1080x1350, plus the copy for
  * each in promo/clout/POSTS.md.
  *
  *   1. On /stats, open with the key and press "Download data".
- *   2. node scripts/clout-cards.js ~/Downloads/tastebuds-stats.json [--top=12]
+ *   2. node scripts/clout-cards.js ~/Downloads/tastebuds-stats.json [--top=12] [--only=tabloid,receipt]
  *
  * Reads the downloaded stats only; touches nothing on the site.
  */
@@ -17,6 +17,7 @@ const file = process.argv.slice(2).find((a) => !a.startsWith('--'));
 if (!file) { console.error('usage: node scripts/clout-cards.js tastebuds-stats.json [--top=12]'); process.exit(1); }
 const opt = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=')[1] : d; };
 const TOP = Number(opt('top', 12));
+const ONLY = opt('only', '') ? opt('only', '').split(',') : null;   // --only=tabloid,receipt
 const OUT = path.join(__dirname, '..', 'promo', 'clout');
 const URL = process.env.PROMO_URL || 'tastebudss.vercel.app';
 
@@ -345,6 +346,335 @@ function dna(p) {
   `, '#f5f7f6');
 }
 
+// --------------------------------------------------------- more designs
+
+// Same pair → same "random" stars, bars and seats every time.
+const rng = (p) => { let s = [...(p.a.handle + '|' + p.b.handle)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 9); return () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296); };
+const items = (p) => (p.artists >= 3 ? p.shared : p.sharedSongs).slice(0, 5);
+const code = (h) => (h.replace(/[^a-z]/gi, '').slice(0, 3).toUpperCase() || 'TBD').padEnd(3, 'X');
+const codes = (p) => { const a = code(p.a.handle); let b = code(p.b.handle); if (a === b) b = (p.b.handle.replace(/[^a-z0-9]/gi, '').slice(-3).toUpperCase() || 'TWO').padStart(3, 'X'); return [a, b]; };
+
+// ---------------------------------------------------------- 7. boarding pass
+function boarding(p) {
+  const f = facts(p), r = rng(p);
+  const ink = '#14213d', coral = '#ff5a43';
+  const seat = (n) => `${12 + Math.floor(r() * 20)}${'ABCDEF'[n]}`;
+  const s1 = seat(Math.floor(r() * 5)); const s2 = s1.replace(/[A-F]$/, (c) => String.fromCharCode(c.charCodeAt(0) + 1));
+  const field = (x, y, k, v, size) => `${T(x, y, k, 18, 'sans', '#7a8494', 'letter-spacing="3"')}${T(x, y + 44, v, size || 36, 'sans', ink, 'font-weight="800"')}`;
+  const plane = (x, y) => `<path transform="translate(${x},${y}) scale(2.2)" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" fill="${coral}" transform-origin="0 0"/>`;
+  const list = items(p);
+  let bars = '', bx = 160, bseed = r;
+  while (bx < 920) { const w = 2 + Math.floor(bseed() * 6); bars += `<rect x="${bx}" y="1150" width="${w}" height="80" fill="${ink}"/>`; bx += w + 3 + Math.floor(bseed() * 4); }
+  return svg(`
+    <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7ec8ff"/><stop offset="1" stop-color="#d8efff"/></linearGradient></defs>
+    <rect width="${W}" height="${H}" fill="url(#sky)"/>
+    ${C(130, 'Final call.', 92, 'serif', ink)}
+    ${C(195, 'Now boarding: your situationship', 38, 'italic', ink, 'font-style="italic"')}
+    <rect x="70" y="250" width="940" height="1030" rx="36" fill="#fff"/>
+    <path d="M70,286 a36,36 0 0 1 36,-36 h868 a36,36 0 0 1 36,36 v64 h-940 z" fill="${coral}"/>
+    ${T(110, 316, 'TASTEBUDS AIR', 34, 'sans', '#fff', 'font-weight="800" letter-spacing="4"')}
+    ${T(970, 316, 'BOARDING PASS', 24, 'sans', '#fff', 'text-anchor="end" letter-spacing="4"')}
+    ${T(110, 410, 'FROM', 20, 'sans', '#7a8494', 'letter-spacing="3"')}
+    ${T(110, 520, codes(p)[0], 118, 'anton', ink)}
+    ${T(110, 565, at(p.a), fit(at(p.a), 330, 30, 'sansB', 18), 'sans', ink, 'font-weight="600"')}
+    ${T(970, 410, 'TO', 20, 'sans', '#7a8494', 'text-anchor="end" letter-spacing="3"')}
+    ${T(970, 520, codes(p)[1], 118, 'anton', ink, 'text-anchor="end"')}
+    ${T(970, 565, at(p.b), fit(at(p.b), 330, 30, 'sansB', 18), 'sans', ink, 'font-weight="600" text-anchor="end"')}
+    <line x1="440" y1="478" x2="640" y2="478" stroke="#c9d1db" stroke-width="3" stroke-dasharray="8 10"/>
+    <g transform="translate(540 478) rotate(90) translate(-26 -26)">${plane(0, 0)}</g>
+    ${field(110, 650, 'FLIGHT', 'TB' + String(p.score).padStart(3, '0'))}
+    ${field(330, 650, 'GATE', 'SAME PLAYLIST', 32)}
+    ${field(700, 650, 'SEATS', `${s1} + ${s2}`)}
+    ${field(110, 760, 'CLASS', p.mutual ? "FIRST · EACH OTHER'S #1" : `MATCH · ${p.score}%`, 32)}
+    ${field(700, 760, 'BOARDING', 'NOW', 36)}
+    <line x1="110" y1="850" x2="970" y2="850" stroke="#c9d1db" stroke-width="2"/>
+    ${T(110, 900, f.a >= 3 ? 'IN-FLIGHT PLAYLIST (BOTH OF YOU LISTED IT)' : 'IN-FLIGHT PLAYLIST (YOUR SHARED TOP SONGS)', 20, 'sans', '#7a8494', 'letter-spacing="3"')}
+    ${list.map((x, i) => T(i % 2 ? 560 : 110, 952 + Math.floor(i / 2) * 50, '♪  ' + clip(x, 24), fit('♪  ' + clip(x, 24), 400, 32, 'sansB', 20), 'sans', ink, 'font-weight="700"')).join('')}
+    <circle cx="70" cy="1110" r="26" fill="#cfe9ff"/><circle cx="1010" cy="1110" r="26" fill="#cfe9ff"/>
+    <line x1="110" y1="1110" x2="970" y2="1110" stroke="#c9d1db" stroke-width="3" stroke-dasharray="4 10"/>
+    ${bars}
+    ${C(1262, URL, 22, 'mono', '#7a8494', 'letter-spacing="3"')}
+  `);
+}
+
+// -------------------------------------------------------------- 8. VS screen
+function versus(p) {
+  const f = facts(p);
+  const red = '#ff2d55', blue = '#2d7bff', y0 = 170;
+  const bar = (x, w, fill, flip) => `<rect x="${x}" y="${y0}" width="${w}" height="34" fill="#222" stroke="#fff" stroke-width="3"/>
+    <rect x="${flip ? x + w * (1 - p.score / 100) : x}" y="${y0}" width="${w * p.score / 100}" height="34" fill="${fill}"/>`;
+  const list = items(p);
+  const bolt = 'M560,330 L470,620 L545,620 L490,860 L650,560 L570,560 L640,330 Z';
+  return svg(`
+    <polygon points="0,0 640,0 440,${H} 0,${H}" fill="${red}"/>
+    <polygon points="640,0 ${W},0 ${W},${H} 440,${H}" fill="${blue}"/>
+    <polygon points="0,0 ${W},0 ${W},${H} 0,${H}" fill="url(#scan)" opacity="0.18"/>
+    <defs><pattern id="scan" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="3" fill="#000"/></pattern></defs>
+    ${bar(60, 400, '#ffd60a')}${bar(620, 400, '#ffd60a', true)}
+    ${T(60, 150, 'P1', 40, 'anton', '#fff')}${T(1020, 150, 'P2', 40, 'anton', '#fff', 'text-anchor="end"')}
+    ${C(150, `${p.score}%`, 54, 'anton', '#fff')}
+    ${T(70, 330, clip(at(p.a), 20), fit(clip(at(p.a), 20), 380, 64, 'sansB', 24), 'anton', '#fff', 'letter-spacing="1"')}
+    ${T(1010, 330, clip(at(p.b), 20), fit(clip(at(p.b), 20), 380, 64, 'sansB', 24), 'anton', '#fff', 'text-anchor="end" letter-spacing="1"')}
+    <path d="${bolt}" fill="#ffd60a" stroke="#000" stroke-width="6"/>
+    ${C(700, 'VS', 300, 'anton', '#fff', 'stroke="#000" stroke-width="10" paint-order="stroke"')}
+    ${C(930, 'DOUBLE K.O.', 120, 'anton', '#ffd60a', 'stroke="#000" stroke-width="8" paint-order="stroke" letter-spacing="4"')}
+    ${C(1000, f.a >= 3 ? `SAME ${word(f.a).toUpperCase()} TOP ARTISTS. NOBODY WINS.` : `SAME ${word(f.s).toUpperCase()} TOP SONGS. NOBODY WINS.`, 38, 'anton', '#fff', 'stroke="#000" stroke-width="5" paint-order="stroke" letter-spacing="2"')}
+    <rect x="90" y="1050" width="900" height="${42 + Math.ceil(list.length / 2) * 52}" fill="#000" opacity="0.72"/>
+    ${T(120, 1088, 'COMBO', 26, 'anton', '#ffd60a', 'letter-spacing="4"')}
+    ${list.map((x, i) => T(i % 2 ? 560 : 120, 1136 + Math.floor(i / 2) * 52, clip(x, 22), fit(clip(x, 22), 400, 34, 'sansB', 22), 'sans', '#fff', 'font-weight="800"')).join('')}
+    ${C(1318, `INSERT COIN · ${URL.toUpperCase()}`, 26, 'anton', '#fff', 'letter-spacing="3"')}
+  `, '#000');
+}
+
+// ------------------------------------------------------------- 9. jackpot
+function jackpot(p) {
+  const f = facts(p);
+  const list = items(p).slice(0, 4);
+  const cols = list.length, rw = Math.min(200, 760 / cols), x0 = 540 - (cols * rw) / 2;
+  const gold = '#ffcc33', plum = '#3b0a57';
+  const lights = []; for (let i = 0; i < 18; i++) lights.push(`<circle cx="${150 + i * 46.5}" cy="226" r="11" fill="${i % 2 ? gold : '#fff'}"/>`);
+  const reel = (row, y, label) => `${T(120, y + 92, label, fit(label, 0 + x0 - 130, 30, 'sansB', 16), 'sans', '#fff', 'font-weight="800" text-anchor="start"')}` +
+    list.map((x, i) => {
+      const lines = String(x).split(' ');
+      const half = Math.ceil(lines.length / 2);
+      const parts = lines.length > 1 && [...x].length > 10 ? [lines.slice(0, half).join(' '), lines.slice(half).join(' ')] : [x];
+      const size = Math.min(...parts.map((t) => fit(t, rw - 26, 34, 'sansB', 16)));
+      return `<rect x="${x0 + i * rw + 6}" y="${y}" width="${rw - 12}" height="150" rx="12" fill="#fff"/>
+        <rect x="${x0 + i * rw + 6}" y="${y}" width="${rw - 12}" height="150" rx="12" fill="url(#reelshade)"/>
+        ${parts.map((t, k) => T(x0 + i * rw + rw / 2, y + 82 + (k - (parts.length - 1) / 2) * (size + 6), t, size, 'sans', plum, 'text-anchor="middle" font-weight="800"')).join('')}`;
+    }).join('');
+  return svg(`
+    <defs>
+      <radialGradient id="bgj" cx="0.5" cy="0.35" r="0.8"><stop offset="0" stop-color="#7b2cbf"/><stop offset="1" stop-color="#1a0429"/></radialGradient>
+      <linearGradient id="reelshade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0.25"/><stop offset="0.25" stop-color="#000" stop-opacity="0"/><stop offset="0.75" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.25"/></linearGradient>
+    </defs>
+    <rect width="${W}" height="${H}" fill="url(#bgj)"/>
+    <rect x="110" y="120" width="860" height="1000" rx="60" fill="#c2185b" stroke="${gold}" stroke-width="10"/>
+    <rect x="140" y="150" width="800" height="150" rx="30" fill="${plum}"/>
+    ${lights.join('')}
+    ${C(285, 'JACKPOT', 0, 'anton', gold)}
+    ${C(200, 'JACKPOT', 110, 'anton', gold, 'stroke="#000" stroke-width="4" paint-order="stroke" letter-spacing="10"')}
+    <rect x="140" y="330" width="800" height="440" rx="24" fill="${plum}"/>
+    ${reel(0, 370, '')}${reel(1, 590, '')}
+    ${T(160, 360, at(p.a), fit(at(p.a), 700, 26, 'sansB', 16), 'sans', '#fff', 'font-weight="700"')}
+    ${T(160, 580, at(p.b), fit(at(p.b), 700, 26, 'sansB', 16), 'sans', '#fff', 'font-weight="700"')}
+    <line x1="150" y1="526" x2="930" y2="526" stroke="${gold}" stroke-width="0"/>
+    <rect x="140" y="796" width="800" height="120" rx="20" fill="#000"/>
+    ${T(180, 850, 'PAYOUT', 26, 'sans', gold, 'letter-spacing="5" font-weight="700"')}
+    ${T(180, 896, `${p.score}% MATCH`, 44, 'mono', '#ff4d4d', 'font-weight="bold"')}
+    ${T(900, 896, f.a >= 3 ? `${f.a}/5 ARTISTS` : `${f.s}/5 SONGS`, 34, 'mono', '#ff4d4d', 'text-anchor="end" font-weight="bold"')}
+    <rect x="980" y="430" width="26" height="300" rx="13" fill="#999"/><circle cx="993" cy="420" r="38" fill="#e53935" stroke="#000" stroke-width="3"/>
+    ${C(1000, f.rareA || f.rareS || 'Every reel landed on the same thing.', 30, 'sans', '#fff')}
+    ${C(1050, 'Odds you’d find each other on your own: low.', 30, 'sans', '#ffd9f0', 'font-style="italic"')}
+    ${C(1200, 'Pull the lever yourself →', 44, 'serif', '#fff', 'font-style="italic"')}
+    ${C(1262, URL, 34, 'sans', gold, 'font-weight="800"')}
+  `);
+}
+
+// ------------------------------------------------------------ 10. movie poster
+function movie(p) {
+  const f = facts(p);
+  const list = items(p);
+  const gold = '#e8c26a';
+  const laurel = (cx, flip) => { let s = ''; for (let i = 0; i < 7; i++) { const a = (-70 + i * 22) * Math.PI / 180, x = cx + (flip ? -1 : 1) * 84 * Math.cos(a), y = 425 + 84 * Math.sin(a); s += `<ellipse cx="${x}" cy="${y}" rx="15" ry="7" transform="rotate(${(flip ? 180 - (-70 + i * 22) : -70 + i * 22) + 90} ${x} ${y})" fill="${gold}"/>`; } return s; };
+  const credit = [`TASTEBUDS PICTURES PRESENTS ${at(p.a).toUpperCase()} ${at(p.b).toUpperCase()}`, `A FILM BY THE ALGORITHM · MUSIC BY ${list.join(' · ').toUpperCase()}`, `EDITED BY YOUR WRAPPED · CASTING BY ${N || 'SEVERAL HUNDRED'} STRANGERS · ${p.score}% MATCH`];
+  return svg(`
+    <defs>
+      <radialGradient id="spotA" cx="0.36" cy="0.45" r="0.35"><stop offset="0" stop-color="#ff7a59" stop-opacity="0.9"/><stop offset="1" stop-color="#ff7a59" stop-opacity="0"/></radialGradient>
+      <radialGradient id="spotB" cx="0.64" cy="0.45" r="0.35"><stop offset="0" stop-color="#6f8cff" stop-opacity="0.9"/><stop offset="1" stop-color="#6f8cff" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect width="${W}" height="${H}" fill="#07070b"/>
+    <rect width="${W}" height="${H}" fill="url(#spotA)"/><rect width="${W}" height="${H}" fill="url(#spotB)"/>
+    ${C(110, 'THIS WRAPPED SEASON, THE ALGORITHM PLAYED CUPID', 26, 'sans', '#fff', 'letter-spacing="6" opacity="0.85"')}
+    ${laurel(250, false)}${laurel(250, true)}
+    ${T(250, 405, 'OFFICIAL', 18, 'sans', gold, 'text-anchor="middle" letter-spacing="3"')}
+    ${T(250, 430, 'SELECTION', 18, 'sans', gold, 'text-anchor="middle" letter-spacing="3"')}
+    ${T(250, 455, 'WRAPPED ’26', 16, 'sans', gold, 'text-anchor="middle" letter-spacing="2"')}
+    ${laurel(830, false)}${laurel(830, true)}
+    ${T(830, 405, '★★★★★', 22, 'sans', gold, 'text-anchor="middle"')}
+    ${T(830, 435, '“I SHIP IT”', 20, 'sans', gold, 'text-anchor="middle" letter-spacing="2"')}
+    ${T(830, 460, '— THE ALGORITHM', 14, 'sans', gold, 'text-anchor="middle" letter-spacing="2"')}
+    <circle cx="440" cy="640" r="120" fill="#000" opacity="0.55"/><circle cx="640" cy="640" r="120" fill="#000" opacity="0.55"/>
+    ${T(440, 660, codes(p)[0], 64, 'anton', '#ff9a80', 'text-anchor="middle"')}
+    ${T(640, 660, codes(p)[1], 64, 'anton', '#9fb2ff', 'text-anchor="middle"')}
+    ${C(900, 'TWO STRANGERS.', 128, 'anton', '#fff', 'letter-spacing="2"')}
+    ${C(1030, 'ONE PLAYLIST.', 128, 'anton', gold, 'letter-spacing="2"')}
+    ${C(1092, `${f.lead.toUpperCase()}. NO ONE SAW IT COMING.`, fit(`${f.lead.toUpperCase()}. NO ONE SAW IT COMING.`, 940, 30, 'sans', 18), 'sans', '#fff', 'letter-spacing="2"')}
+    ${credit.map((c, i) => C(1170 + i * 34, c, fit(c, 960, 24, 'anton', 14), 'anton', '#c9c9d1', 'letter-spacing="1"')).join('')}
+    ${C(1310, `NOW STREAMING · ${URL.toUpperCase()}`, 28, 'anton', '#fff', 'letter-spacing="4"')}
+  `);
+}
+
+// ---------------------------------------------------------- 11. nutrition
+function nutrition(p) {
+  const f = facts(p);
+  const ink = '#000';
+  const x0 = 200, w = 680;
+  let y = 250;
+  const parts = [];
+  const rule = (h) => { parts.push(`<rect x="${x0 + 24}" y="${y}" width="${w - 48}" height="${h}" fill="${ink}"/>`); y += h; };
+  const row = (l, r, bold, indent, size) => { y += (size || 32) + 12; parts.push(T(x0 + 24 + (indent || 0), y, l, size || 32, 'sans', ink, bold ? 'font-weight="800"' : '')); if (r) parts.push(T(x0 + w - 24, y, r, size || 32, 'sans', ink, 'text-anchor="end" font-weight="800"')); y += 10; parts.push(`<rect x="${x0 + 24 + (indent || 0)}" y="${y}" width="${w - 48 - (indent || 0)}" height="2" fill="${ink}"/>`); };
+  y += 74; parts.push(T(x0 + 24, y, 'Taste Facts', 76, 'sans', ink, 'font-weight="900"')); y += 18;
+  rule(2);
+  y += 44; parts.push(T(x0 + 24, y, '2 servings per post', 30, 'sans', ink));
+  y += 44; parts.push(T(x0 + 24, y, 'Serving size', 32, 'sans', ink, 'font-weight="800"'));
+  const pair = `${at(p.a)} + ${at(p.b)}`;
+  y += 42; parts.push(T(x0 + 24, y, pair, fit(pair, w - 48, 30, 'sansB', 16), 'sans', ink, 'font-weight="700"'));
+  y += 14; rule(20);
+  y += 34; parts.push(T(x0 + 24, y, 'Amount per serving', 24, 'sans', ink, 'font-weight="800"'));
+  y += 74; parts.push(T(x0 + 24, y, 'Match', 68, 'sans', ink, 'font-weight="900"')); parts.push(T(x0 + w - 24, y, p.score + '%', 76, 'sans', ink, 'text-anchor="end" font-weight="900"'));
+  y += 14; rule(10);
+  y += 30; parts.push(T(x0 + w - 24, y, '% Daily Value*', 24, 'sans', ink, 'text-anchor="end" font-weight="800"')); y += 8; parts.push(`<rect x="${x0 + 24}" y="${y}" width="${w - 48}" height="2" fill="${ink}"/>`);
+  row('Shared artists ' + f.a, f.a * 20 + '%', true);
+  row('Shared songs ' + f.s, f.s * 20 + '%', true);
+  row('Same #1 artist', p.sameNo1 ? 'YES' : 'NO', false, 30);
+  row("Each other's #1", p.mutual ? 'YES' : 'NO', false, 30);
+  if (p.allArtistsCount || p.allSongsCount) row('People with this exact combo', String(p.allArtistsCount || p.allSongsCount), false, 30, 28);
+  row('Coincidence', '0%', true);
+  y += 6; rule(10);
+  const ing = 'INGREDIENTS: ' + items(p).join(', ').toUpperCase() + '.';
+  const words = ing.split(' '); const lines = []; let cur = '';
+  for (const wd of words) { const nx = cur ? cur + ' ' + wd : wd; if ([...nx].length > 44) { lines.push(cur); cur = wd; } else cur = nx; }
+  lines.push(cur);
+  lines.forEach((l) => { y += 32; parts.push(T(x0 + 24, y, l, 24, 'sans', ink, 'font-weight="700"')); });
+  y += 40; parts.push(T(x0 + 24, y, '* Daily Value based on a top 5. Contains: chemistry.', 20, 'sans', ink));
+  const bottom = y + 30;
+  const k = Math.min(1.35, 960 / (bottom - 250));
+  return svg(`
+    ${C(150, 'Contains: chemistry.', 70, 'serif', '#0a3d2e', 'font-style="italic"')}
+    <g transform="translate(540 230) scale(${k.toFixed(3)}) translate(-540 -250)">
+    <rect x="${x0 + 10}" y="260" width="${w}" height="${bottom - 250}" fill="#000" opacity="0.15"/>
+    <rect x="${x0}" y="250" width="${w}" height="${bottom - 250}" fill="#fff" stroke="${ink}" stroke-width="5"/>
+    ${parts.join('')}
+    </g>
+    ${C(Math.min(1310, 230 + k * (bottom - 250) + 70), URL, 34, 'sans', '#0a3d2e', 'font-weight="800"')}
+  `, '#bfe8d3');
+}
+
+// ------------------------------------------------------------- 12. wanted
+function wanted(p) {
+  const f = facts(p);
+  const ink = '#3b2412', paper = '#e9d3a5';
+  const r = rng(p);
+  let edge = 'M60,60 ';
+  for (let x = 60; x <= 1020; x += 30) edge += `L${x},${50 + r() * 18} `;
+  for (let y = 60; y <= 1290; y += 30) edge += `L${1020 + r() * 14},${y} `;
+  for (let x = 1020; x >= 60; x -= 30) edge += `L${x},${1290 + r() * 18} `;
+  for (let y = 1290; y >= 60; y -= 30) edge += `L${50 + r() * 14},${y} `;
+  edge += 'Z';
+  const frame = (x, h) => `<rect x="${x}" y="350" width="380" height="380" fill="#d4b47e" stroke="${ink}" stroke-width="6"/>
+    <circle cx="${x + 190}" cy="500" r="80" fill="${ink}" opacity="0.85"/>
+    <path d="M${x + 60},730 C${x + 60},610 ${x + 320},610 ${x + 320},730 Z" fill="${ink}" opacity="0.85"/>
+    <rect x="${x + 70}" y="380" width="240" height="40" fill="${ink}" opacity="0"/>
+    ${T(x + 190, 790, h, fit(h, 380, 40, 'serif', 22), 'serif', ink, 'text-anchor="middle" font-weight="bold"')}`;
+  const list = items(p);
+  return svg(`
+    <path d="${edge}" fill="${paper}"/>
+    <path d="${edge}" fill="none" stroke="#a07a45" stroke-width="3"/>
+    ${C(240, 'WANTED', 156, 'serif', ink, 'font-weight="bold" letter-spacing="10"')}
+    ${C(305, 'TOGETHER, PREFERABLY', 34, 'serif', ink, 'letter-spacing="10"')}
+    ${frame(120, at(p.a))}${frame(580, at(p.b))}
+    ${C(880, 'FOR THE CRIME OF', 30, 'serif', ink, 'letter-spacing="6"')}
+    ${C(940, f.a >= 3 ? `HAVING ${f.lead.toUpperCase()}` : `PLAYING ${word(f.s).toUpperCase()} OF THE SAME TOP SONGS`, fit(`HAVING ${f.lead.toUpperCase()}`, 860, 46, 'sansB', 24), 'serif', '#8b1e1e', 'font-weight="bold"')}
+    ${C(1000, 'LAST SEEN LISTENING TO', 24, 'serif', ink, 'letter-spacing="6"')}
+    ${C(1046, list.join(' · '), fit(list.join(' · '), 900, 34, 'serif', 20), 'serif', ink, 'font-style="italic"')}
+    <line x1="150" y1="1090" x2="930" y2="1090" stroke="${ink}" stroke-width="3"/>
+    ${C(1170, 'REWARD', 60, 'serif', ink, 'font-weight="bold" letter-spacing="10"')}
+    ${C(1226, `ONE SHARED PLAYLIST · ${p.score}% MATCH`, 34, 'serif', ink, 'letter-spacing="3"')}
+    ${C(1268, `REPORT SIGHTINGS AT ${URL.toUpperCase()}`, 20, 'serif', ink, 'letter-spacing="4"')}
+  `, '#2a1a0c');
+}
+
+// ------------------------------------------------------------- 13. weather
+function weather(p) {
+  const f = facts(p);
+  const list = items(p);
+  const days = ['MON', 'TUE', 'WED', 'THU', 'FRI'];
+  const cloudHeart = (x, y, s) => `<g transform="translate(${x},${y}) scale(${s})">
+      <circle cx="-40" cy="10" r="38" fill="#fff"/><circle cx="0" cy="-12" r="50" fill="#fff"/><circle cx="45" cy="12" r="36" fill="#fff"/><rect x="-78" y="10" width="160" height="38" rx="19" fill="#fff"/>
+      ${heart(0, 8, 0.55, '#ff4f6d')}</g>`;
+  const sun = (x, y, s) => `<g transform="translate(${x},${y}) scale(${s})">${[...Array(12)].map((_, i) => `<rect x="-4" y="-78" width="8" height="22" rx="4" fill="#ffc83d" transform="rotate(${i * 30})"/>`).join('')}<circle r="46" fill="#ffc83d"/></g>`;
+  const dw = 900 / list.length;
+  return svg(`
+    <defs><linearGradient id="wx" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a5b"/><stop offset="0.55" stop-color="#ff5e8a"/><stop offset="1" stop-color="#6a4cff"/></linearGradient></defs>
+    <rect width="${W}" height="${H}" fill="url(#wx)"/>
+    ${T(90, 130, 'TODAY’S FORECAST', 30, 'sans', '#fff', 'font-weight="800" letter-spacing="6"')}
+    ${T(90, 180, `${at(p.a)} & ${at(p.b)}`, fit(`${at(p.a)} & ${at(p.b)}`, 900, 38, 'sansB', 20), 'sans', '#fff', 'font-weight="600"')}
+    ${sun(900, 300, 1.0)}${cloudHeart(850, 360, 1.05)}
+    ${T(80, 560, p.score + '%', 270, 'sans', '#fff', 'font-weight="900" letter-spacing="-10"')}
+    ${T(96, 640, 'chance of a situationship', 52, 'sans', '#fff', 'font-weight="700"')}
+    ${T(96, 700, f.a >= 3 ? `Conditions: ${f.lead}.` : `Conditions: ${f.lead}.`, fit(`Conditions: ${f.lead}.`, 880, 34, 'sans', 20), 'sans', '#fff', 'opacity="0.9"')}
+    ${f.rareA || f.rareS ? T(96, 748, f.rareA || f.rareS, fit(f.rareA || f.rareS, 880, 30, 'sans', 18), 'sans', '#fff', 'opacity="0.8"') : ''}
+    <rect x="70" y="820" width="940" height="380" rx="32" fill="#000" fill-opacity="0.22"/>
+    ${T(110, 880, 'THE WEEK AHEAD', 24, 'sans', '#fff', 'font-weight="800" letter-spacing="5"')}
+    ${list.map((x, i) => {
+      const cx = 90 + dw * i + dw / 2;
+      const parts = [...x].length > 12 && x.includes(' ') ? [x.slice(0, x.lastIndexOf(' ', 12) > 0 ? x.lastIndexOf(' ', 12) : x.indexOf(' ')), x.slice((x.lastIndexOf(' ', 12) > 0 ? x.lastIndexOf(' ', 12) : x.indexOf(' ')) + 1)] : [x];
+      return `${T(cx, 950, days[i], 30, 'sans', '#fff', 'text-anchor="middle" font-weight="800"')}
+        ${i % 2 ? cloudHeart(cx, 1030, 0.5) : sun(cx, 1030, 0.5)}
+        ${parts.map((t, k) => T(cx, 1120 + k * 30, clip(t, 14), Math.min(26, fit(clip(t, 14), dw - 16, 26, 'sansB', 14)), 'sans', '#fff', 'text-anchor="middle" font-weight="700"')).join('')}`;
+    }).join('')}
+    ${C(1290, `Live radar at ${URL}`, 32, 'sans', '#fff', 'font-weight="700"')}
+  `);
+}
+
+// -------------------------------------------------------------- 14. wedding
+function wedding(p) {
+  const f = facts(p);
+  const sage = '#7d9a83', ink = '#2f3b33';
+  const list = items(p);
+  const vine = (x, y, flip) => { let s = `<path d="M${x},${y} C${x + (flip ? -1 : 1) * 60},${y + 90} ${x + (flip ? -1 : 1) * 10},${y + 200} ${x + (flip ? -1 : 1) * 70},${y + 300}" fill="none" stroke="${sage}" stroke-width="3"/>`;
+    for (let i = 0; i < 6; i++) { const yy = y + 30 + i * 46, xx = x + (flip ? -1 : 1) * (30 + (i % 2 ? 22 : 0)); s += `<ellipse cx="${xx}" cy="${yy}" rx="20" ry="9" fill="${sage}" opacity="0.8" transform="rotate(${(i % 2 ? 30 : -30) * (flip ? -1 : 1)} ${xx} ${yy})"/>`; }
+    return s; };
+  const nameSize = (h) => fit(h, 760, 92, 'script', 40);
+  return svg(`
+    <rect x="80" y="70" width="920" height="1210" rx="460" ry="300" fill="#fffdf8"/>
+    <rect x="80" y="400" width="920" height="880" fill="#fffdf8"/>
+    <path d="M110,1250 V420 A430,330 0 0 1 970,420 V1250 Z" fill="none" stroke="${sage}" stroke-width="2"/>
+    ${vine(170, 300, false)}${vine(910, 300, true)}
+    ${C(300, 'TOGETHER WITH THEIR SHARED LOVE OF', 22, 'sans', ink, 'letter-spacing="5"')}
+    ${list.slice(0, 5).map((x, i) => C(350 + i * 40, x, fit(x, 640, 32, 'serif', 18), 'serif', ink, 'font-style="italic"')).join('')}
+    ${C(350 + list.length * 40 + 110, at(p.a), nameSize(at(p.a)), 'script', ink)}
+    ${C(350 + list.length * 40 + 190, '&', 64, 'script', sage)}
+    ${C(350 + list.length * 40 + 290, at(p.b), nameSize(at(p.b)), 'script', ink)}
+    ${C(990, 'REQUEST THE PLEASURE OF YOUR TIMELINE', 24, 'sans', ink, 'letter-spacing="5"')}
+    ${C(1030, 'AT THEIR MUSICAL UNION', 24, 'sans', ink, 'letter-spacing="5"')}
+    <line x1="400" y1="1070" x2="680" y2="1070" stroke="${sage}" stroke-width="2"/>
+    ${C(1120, `Wrapped Season 2026 · ${p.score}% match`, 34, 'serif', ink)}
+    ${C(1170, 'Reception to follow in the replies', 28, 'italic', sage, 'font-style="italic"')}
+    ${C(1235, `RSVP · ${URL.toUpperCase()}`, 20, 'sans', ink, 'letter-spacing="4"')}
+  `, '#dfe8dd');
+}
+
+// ------------------------------------------------------------ 15. horoscope
+function horoscope(p) {
+  const f = facts(p), r = rng(p);
+  const gold = '#f3d38a';
+  const list = items(p);
+  const roles = ['Sun', 'Moon', 'Rising', 'Venus', 'Mars'];
+  let stars = '';
+  for (let i = 0; i < 140; i++) stars += `<circle cx="${(r() * W).toFixed(0)}" cy="${(r() * H).toFixed(0)}" r="${(r() * 2.2 + 0.4).toFixed(1)}" fill="#fff" opacity="${(0.3 + r() * 0.7).toFixed(2)}"/>`;
+  const cx = 540, cy = 560, R = 250;
+  let wheel = `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${gold}" stroke-width="3"/><circle cx="${cx}" cy="${cy}" r="${R - 60}" fill="none" stroke="${gold}" stroke-width="1.5"/>`;
+  for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; wheel += `<line x1="${cx + (R - 60) * Math.cos(a)}" y1="${cy + (R - 60) * Math.sin(a)}" x2="${cx + R * Math.cos(a)}" y2="${cy + R * Math.sin(a)}" stroke="${gold}" stroke-width="1.5"/>`; const m = a + Math.PI / 12; wheel += `<polygon points="${star(cx + (R - 30) * Math.cos(m), cy + (R - 30) * Math.sin(m), 9, 3.5, 4)}" fill="${gold}"/>`; }
+  // The two of them as two planets on the wheel, joined by a line.
+  const pa = [cx + 150 * Math.cos(2.4), cy + 150 * Math.sin(2.4)], pb = [cx + 150 * Math.cos(-0.7), cy + 150 * Math.sin(-0.7)];
+  wheel += `<line x1="${pa[0]}" y1="${pa[1]}" x2="${pb[0]}" y2="${pb[1]}" stroke="#fff" stroke-width="2" stroke-dasharray="6 8"/>
+    <circle cx="${pa[0]}" cy="${pa[1]}" r="26" fill="#ff8a7a"/><circle cx="${pb[0]}" cy="${pb[1]}" r="26" fill="#9db2ff"/>
+    ${T(cx, cy + 16, p.score + '%', 64, 'serif', '#fff', 'text-anchor="middle"')}`;
+  const pairLine = `${at(p.a)}  ×  ${at(p.b)}`;
+  return svg(`
+    <defs><radialGradient id="ns" cx="0.5" cy="0.4" r="0.9"><stop offset="0" stop-color="#2b2266"/><stop offset="1" stop-color="#07061a"/></radialGradient></defs>
+    <rect width="${W}" height="${H}" fill="url(#ns)"/>${stars}
+    ${C(130, 'COSMIC COMPATIBILITY', 30, 'sans', gold, 'letter-spacing="10"')}
+    ${C(200, pairLine, fit(pairLine, 920, 52, 'serif', 26), 'serif', '#fff')}
+    ${wheel}
+    ${list.map((x, i) => `${T(330, 900 + i * 54, roles[i], 34, 'serif', gold, 'text-anchor="end" font-style="italic"')}${T(360, 900 + i * 54, 'in ' + clip(x, 28), fit('in ' + clip(x, 28), 600, 36, 'serif', 22), 'serif', '#fff')}`).join('')}
+    ${C(900 + list.length * 54 + 34, 'The stars have aligned. So have your top 5.', 30, 'italic', '#d6d2ff', 'font-style="italic"')}
+    ${C(1300, `Read your chart at ${URL}`, 28, 'sans', gold, 'letter-spacing="2"')}
+  `);
+}
+
 // --------------------------------------------------------------- the posts
 function posts(p) {
   const f = facts(p);
@@ -359,6 +689,15 @@ function posts(p) {
     receipt: [`receipts don't lie ${xa} ${xb} 🧾`, `${xa} ${xb} ${f.lead}. the receipt is right there`],
     dna: [`${xa} ${xb} the results are in. you are musically the same person 🧬`, `ran the test. ${p.score}%. ${xa} ${xb} are you sure you're not the same account`],
     cassette: [`${xa} ${xb} ${f.songLead || f.lead}. someone make the joint playlist`, `two strangers, one mixtape. ${xa} ${xb} 📼`],
+    boarding: [`final call for ${xa} and ${xb}. your flight is boarding ✈️`, `${xa} ${xb} ${f.lead}. seats are next to each other. don't miss it`],
+    versus: [`${xa} vs ${xb}. ${f.lead}. nobody wins, everybody loses (to each other)`, `DOUBLE K.O. ${xa} ${xb} 🥊`],
+    jackpot: [`${xa} ${xb} hit the jackpot 🎰 ${f.lead}`, rare ? `${rare} jackpot. ${xa} ${xb}` : `${xa} ${xb} every reel landed on the same thing`],
+    movie: [`coming soon: TWO STRANGERS, ONE PLAYLIST. starring ${xa} and ${xb} 🎬`, `${xa} ${xb} the algorithm wrote you a movie`],
+    nutrition: [`${xa} ${xb} contains: chemistry. 0% coincidence`, `nutrition facts for ${xa} + ${xb}. ${p.score}% match per serving`],
+    wanted: [`WANTED: ${xa} and ${xb}, for having ${f.lead} 🤠`, `${xa} ${xb} turn yourselves in`],
+    weather: [`today's forecast for ${xa} & ${xb}: ${p.score}% chance of a situationship ☀️`, `${xa} ${xb} the forecast is looking very same-top-5`],
+    wedding: [`${xa} & ${xb} request the pleasure of your timeline 💐 (reception in the replies)`, `${xa} ${xb} save the date. the algorithm already did`],
+    horoscope: [`${xa} ${xb} the stars have aligned. so have your top 5 ✨`, `${xa} × ${xb} cosmic compatibility: ${p.score}%`],
   };
   return out;
 }
@@ -373,9 +712,10 @@ function posts(p) {
     const f = facts(p);
     const dir = path.join(OUT, `${String(i + 1).padStart(2, '0')}-${p.a.handle}-x-${p.b.handle}`.replace(/[^\w.-]+/g, '_'));
     fs.mkdirSync(dir, { recursive: true });
-    const designs = { tabloid, certificate, receipt, dna };
+    const designs = { tabloid, certificate, receipt, dna, boarding, versus, jackpot, movie, nutrition, wanted, weather, wedding, horoscope };
     if (f.a >= 3) designs.venn = venn;
     if (f.s >= 3) designs.cassette = cassette;
+    if (ONLY) for (const k of Object.keys(designs)) if (!ONLY.includes(k)) delete designs[k];
     const cap = posts(p);
     md.push(`## ${i + 1}. ${at(p.a)}${plat(p.a)} × ${at(p.b)}${plat(p.b)} — ${p.score}%`, '');
     md.push(`- Artists in common (${f.a}): ${p.shared.join(', ') || '—'}`);
