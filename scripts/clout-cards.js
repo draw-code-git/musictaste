@@ -133,7 +133,7 @@ function tabloid(p) {
       ${T(860, 466, 'MATCH', 38, 'anton', red, 'text-anchor="middle" letter-spacing="4"')}
     </g>
     ${subLines.map((l, i) => C(subLines.length > 1 ? 846 + i * 42 : 868, l, subSize, 'italic', ink, 'font-style="italic"')).join('')}
-    ${C(subLines.length > 1 ? 932 : 914, f.rareA || f.rareS || 'Sources close to the pair say it is “not a coincidence.”', 30, 'sans', '#444')}
+    ${C(subLines.length > 1 ? 932 : 914, 'Sources close to the pair say it is “not a coincidence.”', 30, 'sans', '#444')}
     ${T(72, subLines.length > 1 ? 982 : 978, f.a >= 3 ? 'THE EVIDENCE' : 'THE SONGS', 28, 'anton', red, 'letter-spacing="4"')}
     <rect x="70" y="992" width="560" height="${evid.length * rowH + 26}" fill="none" stroke="${ink}" stroke-width="2"/>
     ${rows}
