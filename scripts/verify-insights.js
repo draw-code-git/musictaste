@@ -108,6 +108,17 @@ const count = (arr, f) => { const m = new Map(); for (const x of arr) for (const
     eq('lift ' + t.a + '+' + t.b, t.lift, +(both / (aCount.get(ka) * aCount.get(kb) / n)).toFixed(1));
   }
 
+  // fanbases: fans whose #1 also lists the artist
+  for (const fb of ins.fanbases) {
+    const k = key(fb.name);
+    const fans = listKeys.map((ks, i) => (ks.includes(k) ? i : -1)).filter((i) => i >= 0);
+    eq('fanbase ' + fb.name + ' fans', fb.fans, fans.length);
+    const wb = fans.filter((i) => best[i] >= 0);
+    eq('fanbase ' + fb.name + ' found', fb.found, wb.filter((i) => listKeys[best[i]].includes(k)).length);
+    const ps = wb.map((i) => pool.pct(top1[i].s)).sort((a, b) => a - b);
+    eq('fanbase ' + fb.name + ' median', fb.medianBest, ps[Math.floor(ps.length / 2)]);
+  }
+
   // ---- in common
   const aDist = Array(6).fill(0), sDist = Array(6).fill(0); const pairsA = [], pairsS = [];
   const sk = P.map((p) => new Set(p.skeys));
