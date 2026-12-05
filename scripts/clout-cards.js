@@ -136,7 +136,7 @@ function tabloid(p) {
     <rect x="50" y="50" width="980" height="150" fill="${red}"/>
     ${C(172, 'THE DAILY WRAPPED', 116, 'anton', '#fff', 'letter-spacing="3"')}
     <line x1="50" y1="222" x2="1030" y2="222" stroke="${ink}" stroke-width="4"/>
-    ${C(255, `${dateLine}  ·  WRAPPED SEASON SPECIAL  ·  FREE`, 22, 'sans', ink, 'font-weight="600" letter-spacing="2"')}
+    ${C(255, dateLine, 22, 'sans', ink, 'font-weight="600" letter-spacing="3"')}
     <line x1="50" y1="272" x2="1030" y2="272" stroke="${ink}" stroke-width="1.5"/>
     ${T(56, 560, 'KISS', 330, 'anton', ink)}
     ${T(56, 800, 'ALREADY.', 252, 'anton', ink)}
