@@ -293,7 +293,9 @@
   function chipsFor(m) {
     var c = el('div', 'chips');
     m.shared.forEach(function (a) { add(c, el('span', 'chip', a)); });
-    if (m.sharedSongs && m.sharedSongs.length) add(c, el('span', 'chip', '♪ ' + m.sharedSongs[0]));
+    // Every shared song, not just the first: three shared songs is a very
+    // different match from one, and the percentage reflects all of them.
+    (m.sharedSongs || []).forEach(function (s) { add(c, el('span', 'chip', '♪ ' + s)); });
     return c;
   }
   function tagsFor(m) {
