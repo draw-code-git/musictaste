@@ -23,7 +23,6 @@ try { sharp = require('sharp'); } catch {}
 
 const d = JSON.parse(fs.readFileSync(file, 'utf8'));
 const N = d.totals.matchable;
-const ENTRIES = d.totals.entries;
 
 // ------------------------------------------------------------- drawing kit
 const W = 1080, H = 1350;
@@ -89,13 +88,13 @@ if ((d.fanbases || []).length >= 10) {
     ${C(180, 'Which fandoms actually', 62, 'serif', '#fff')}
     ${C(250, 'found each other?', 62, 'serif', '#fff', 'font-style="italic"')}
     ${body}
-    ${C(Math.min(1250, y + 50), `How often each artist’s fans got another fan as their #1 match. ${fmt(N)} real Wrapped cards.`, 23, 'sans', '#9a9aa6')}
+    ${C(Math.min(1250, y + 50), 'How often each artist’s fans got another fan as their #1 match. Real Wrapped cards, not vibes.', 23, 'sans', '#9a9aa6')}
     ${C(1300, URL, 30, 'sans', '#fff', 'font-weight="700"')}
   `, '#111116');
   const s = d.fanbases[0], last = d.fanbases[Math.min(d.fanbases.length, 25) - 1];
   posts.tierlist = [
     `we ranked fandoms by how well they found each other on tastebuds. ${s.name} fans are unmatched (${Math.round(s.foundRate * 100)}% matched with another fan). argue in the replies`,
-    `tier list based on ${fmt(N)} real Wrapped cards, not vibes. ${last.name} fans, we need to talk`,
+    `tier list based on real Wrapped cards, not vibes. ${last.name} fans, we need to talk`,
   ];
 }
 
@@ -117,7 +116,7 @@ if (pair) {
     <defs><radialGradient id="mg" cx="0.5" cy="0.45" r="0.75"><stop offset="0" stop-color="#3a0d4f"/><stop offset="1" stop-color="#07040c"/></radialGradient></defs>
     <rect width="${W}" height="${H}" fill="url(#mg)"/>
     ${C(130, 'These two have never met.', 58, 'serif', '#fff')}
-    ${C(200, `Out of ${fmt(N)} people, they’re ${pair.score}% the same.`, 34, 'sans', '#d9c7ff')}
+    ${C(200, `And they’re ${pair.score}% the same.`, 34, 'sans', '#d9c7ff')}
     ${T(270, 380, 'STRANGER A', 28, 'sans', '#ff4fd8', 'text-anchor="middle" font-weight="800" letter-spacing="6"')}
     ${T(810, 380, 'STRANGER B', 28, 'sans', '#ff4fd8', 'text-anchor="middle" font-weight="800" letter-spacing="6"')}
     ${rows.map((v, i) => cell(70, v, i, 0) + cell(610, v, i, 1) + (v ? `<line x1="470" y1="${ry(i) - 14}" x2="610" y2="${ry(i) - 14}" stroke="#ff4fd8" stroke-width="3" stroke-dasharray="6 7"/>` : '')).join('')}
@@ -143,11 +142,11 @@ if (topA) {
     ${C(720, 'people have', 52, 'sans', '#111', 'font-weight="600"')}
     ${C(840, topA.name, fit(topA.name, 940, 120, 'anton', 50), 'anton', '#ff3b30')}
     ${C(920, 'in their top 5.', 52, 'sans', '#111', 'font-weight="600"')}
-    ${C(1040, `${fmt(topA.count)} of ${fmt(N)} people · #1 for ${fmt(topA.number1)} of them`, 30, 'sans', '#555')}
+    ${C(1040, `And the #1 artist for ${fmt(topA.number1)} of them`, 30, 'sans', '#555')}
     ${C(1150, 'Are you one of them?', 50, 'serif', '#111', 'font-style="italic"')}
     ${pill(1210, '#111', '#fff')}
   `, '#ffe14d');
-  posts.oneIn = [`1 in ${oneIn} people on tastebuds have ${topA.name} in their top 5. surprised or not surprised`, `${topA.name} fans are everywhere. ${fmt(topA.count)} of ${fmt(N)} people. find yours`];
+  posts.oneIn = [`1 in ${oneIn} people on tastebuds have ${topA.name} in their top 5. surprised or not surprised`, `${topA.name} fans are everywhere on tastebuds. find yours`];
 }
 
 // ------------------------------------------------------------------ 4. teams
@@ -214,7 +213,7 @@ if (hub && hub.count >= 3) {
 if (d.uniqueArtists && d.onlyOne) {
   const share = Math.round((100 * d.onlyOne) / d.uniqueArtists);
   cards.oneOfAKind = svg(`
-    ${C(200, `${fmt(N)} people. ${fmt(d.uniqueArtists)} different artists.`, 44, 'sans', '#fff', 'font-weight="700"')}
+    ${C(200, `${fmt(d.uniqueArtists)} different artists on tastebuds.`, 44, 'sans', '#fff', 'font-weight="700"')}
     ${C(560, fmt(d.onlyOne), fit(fmt(d.onlyOne), 960, 340, 'anton', 120), 'anton', '#7cf0ff')}
     ${C(660, 'of them are in exactly', 54, 'sans', '#fff', 'font-weight="600"')}
     ${C(830, 'ONE', 150, 'anton', '#fff', 'letter-spacing="10"')}
@@ -275,12 +274,12 @@ if ((d.artists || []).length >= 24) {
   });
   cards.bingo = svg(`
     ${C(104, 'TASTEBUDS BINGO', 70, 'anton', '#fff', 'letter-spacing="4"')}
-    ${C(150, `The 24 most listed artists out of ${fmt(N)} Wrapped cards`, 28, 'sans', '#c9c9ff')}
+    ${C(150, 'The 24 most listed artists on tastebuds', 28, 'sans', '#c9c9ff')}
     ${grid}
     ${C(1256, 'How many are in your top 5? Quote with your score.', 36, 'sans', '#fff', 'font-weight="700"')}
     ${C(1305, URL, 28, 'sans', '#c9c9ff', 'font-weight="700"')}
   `, '#1b1b2f');
-  posts.bingo = ['tastebuds bingo. how many of these are in your top 5? quote with your score', `made from ${fmt(N)} real Wrapped cards. if you get 0 your taste is either elite or concerning`];
+  posts.bingo = ['tastebuds bingo. how many of these are in your top 5? quote with your score', 'made from real Wrapped cards. if you get 0 your taste is either elite or concerning'];
 }
 
 // ------------------------------------------------------------ 10. loyalty
@@ -315,7 +314,7 @@ if (topSong && topArtist) {
   cards.poolWrapped = svg(`
     ${T(70, 140, 'TASTEBUDS 2026', 34, 'sans', '#ff7aa2', 'font-weight="900" letter-spacing="8"')}
     ${T(70, 220, 'The pool’s year in music', 64, 'serif', '#fff')}
-    ${tile(70, 270, 450, 230, '#ff7aa2', 'PEOPLE', fmt(N), '#1a0f1f', 110)}
+    ${tile(70, 270, 450, 230, '#ff7aa2', 'DIFFERENT ARTISTS', fmt(d.uniqueArtists), '#1a0f1f', 110)}
     ${tile(560, 270, 450, 230, '#ffd166', 'MINUTES, ALL OF US', years >= 1 ? `${years.toFixed(1)} years` : fmt(d.minutes.total), '#1a0f1f', 96)}
     ${tile(70, 530, 940, 210, '#7ae7c7', 'TOP ARTIST', topArtist.name, '#1a0f1f', 96)}
     ${tile(70, 770, 940, 210, '#8fa8ff', 'MOST PLAYED SONG', topSong.name, '#1a0f1f', 92)}
@@ -323,7 +322,7 @@ if (topSong && topArtist) {
     ${tile(560, 1010, 450, 200, '#ff9e6d', 'MATCHED EACH OTHER', `${fmt(d.matching.mutualPairs)} pairs`, '#1a0f1f', 64)}
     ${C(1290, `Add yours · ${URL}`, 30, 'sans', '#fff', 'font-weight="700"')}
   `, '#1a0f1f');
-  posts.poolWrapped = [`tastebuds wrapped: ${fmt(N)} people, ${years >= 1 ? years.toFixed(1) + ' years' : fmt(d.minutes.total) + ' minutes'} of music between us. top artist ${topArtist.name}. most played song ${topSong.name}`, 'our pool had a year. here it is'];
+  posts.poolWrapped = [`tastebuds wrapped: ${years >= 1 ? years.toFixed(1) + ' years' : fmt(d.minutes.total) + ' minutes'} of music between us. top artist ${topArtist.name}. most played song ${topSong.name}`, 'our pool had a year. here it is'];
 }
 
 // -------------------------------------------------- 12. strongest pairs
@@ -353,7 +352,7 @@ if (topSong && topArtist) {
       ${C(1305, URL, 28, 'sans', '#bfc3d6', 'font-weight="700"')}
     `, '#14162b');
     const tags = top5.map((s) => `@${s.a.handle} × @${s.b.handle}`).join(', ');
-    posts.topPairs = [`the most compatible people on tastebuds. ${tags}. congratulations or sorry`, `top ${top5.length} pairs out of ${fmt(N)} people. #1 is ${top5[0].score}% the same. someone check on them`];
+    posts.topPairs = [`the most compatible people on tastebuds. ${tags}. congratulations or sorry`, `top ${top5.length} pairs on tastebuds. #1 is ${top5[0].score}% the same. someone check on them`];
   }
 }
 
@@ -373,7 +372,7 @@ if (d.matching.mutualPairs >= 3) {
     ${C(220, 'are each other’s #1 match.', 52, 'serif', '#2b0a14')}
     ${C(275, 'Two strangers, both picked each other. No take-backs.', 28, 'sans', '#6b3a48')}
     ${hs}
-    ${C(Math.min(1150, gy + 90), `That’s ${fmt(d.matching.mutualPairs * 2)} of ${fmt(N)} people with a mutual match.`, 34, 'sans', '#2b0a14', 'font-weight="700"')}
+    ${C(Math.min(1150, gy + 90), `That’s ${fmt(d.matching.mutualPairs * 2)} people with a mutual match.`, 34, 'sans', '#2b0a14', 'font-weight="700"')}
     ${C(Math.min(1210, gy + 150), 'Find out if you’re one of them.', 34, 'serif', '#6b3a48', 'font-style="italic"')}
     ${pill(1230, '#ff4f6d', '#fff')}
   `, '#ffe9ee');
@@ -388,7 +387,7 @@ if (rare) {
     ${C(140, 'THE RAREST TOP 5', 40, 'sans', '#c7b8ff', 'font-weight="900" letter-spacing="10"')}
     ${C(210, 'ON TASTEBUDS', 40, 'sans', '#c7b8ff', 'font-weight="900" letter-spacing="10"')}
     ${rare.artists.slice(0, 5).map((a, i) => `${T(150, 360 + i * 140, String(i + 1), 90, 'serif', '#6c5ce7')}${T(240, 360 + i * 140, clip(a, 24), fit(clip(a, 24), 760, 72, 'serif', 34), 'serif', '#fff')}`).join('')}
-    ${C(1100, rare.best <= 5 ? `Nobody else out of ${fmt(N)} shares a single one.` : `Their closest match out of ${fmt(N)} people: ${rare.best}%.`, 36, 'sans', '#fff', 'font-weight="700"')}
+    ${C(1100, rare.best <= 5 ? 'Nobody else on tastebuds shares a single one.' : `Their closest match on tastebuds: ${rare.best}%.`, 36, 'sans', '#fff', 'font-weight="700"')}
     ${C(1180, 'Is this yours?', 70, 'serif', '#c7b8ff', 'font-style="italic"')}
     ${C(1300, URL, 28, 'sans', '#c7b8ff', 'font-weight="700"')}
   `, '#0f0a24');
@@ -403,7 +402,7 @@ if ((d.songs || []).length >= 5) {
   cards.onRepeat = svg(`
     <circle cx="930" cy="290" r="250" fill="#111"/>${grooves}<circle cx="930" cy="290" r="80" fill="#ff5a43"/><circle cx="930" cy="290" r="10" fill="#111"/>
     ${T(70, 200, 'On repeat.', 110, 'serif', '#111')}
-    ${T(74, 265, `The songs ${fmt(N)} strangers`, 32, 'sans', '#333', 'font-weight="600"')}
+    ${T(74, 265, 'The songs a lot of strangers', 32, 'sans', '#333', 'font-weight="600"')}
     ${T(74, 307, 'couldn’t stop playing.', 32, 'sans', '#333', 'font-weight="600"')}
     ${s5.map((s, i) => {
       const y = 560 + i * 140, w = 640 * (s.count / max);
@@ -450,10 +449,10 @@ if ((d.genres || []).length >= 5) {
     ${T(70, 140, 'What everyone’s', 72, 'serif', '#fff')}
     ${T(70, 225, 'actually listening to', 72, 'serif', '#fff', 'font-style="italic"')}
     ${tiles}
-    ${C(1265, `Top genre from ${fmt(d.withGenre)} Wrapped cards`, 28, 'sans', '#a0a0aa')}
+    ${C(1265, 'Everyone’s top genre, straight from their Wrapped', 28, 'sans', '#a0a0aa')}
     ${C(1310, URL, 28, 'sans', '#fff', 'font-weight="700"')}
   `, '#141418');
-  posts.genreMap = [`what ${fmt(d.withGenre)} people on tastebuds actually listen to. ${g[0].name} is winning, ${g[g.length - 1].name} fans where are you`, 'the genre map of tastebuds. find your corner'];
+  posts.genreMap = [`what everyone on tastebuds actually listens to. ${g[0].name} is winning, ${g[g.length - 1].name} fans where are you`, 'the genre map of tastebuds. find your corner'];
 }
 
 // ------------------------------------------------------- 17. cross-app
@@ -476,7 +475,7 @@ if (d.totals.youtubeMatchable >= 5 && d.matching.crossApp >= 3) {
 // ----------------------------------------------------------------- render
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
-  const md = ['# Pool posts', '', `From stats at ${d.generatedAt} · ${fmt(N)} people matched · ${fmt(ENTRIES)} entries.`, ''];
+  const md = ['# Pool posts', '', `From stats at ${d.generatedAt}.`, ''];
   for (const [name, s] of Object.entries(cards)) {
     const base = path.join(OUT, name);
     if (sharp) await sharp(Buffer.from(s)).png({ compressionLevel: 9 }).toFile(base + '.png');

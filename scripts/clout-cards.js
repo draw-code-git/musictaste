@@ -93,10 +93,10 @@ const heart = (cx, cy, s, fill) =>
 // ---------------------------------------------------------------- the copy
 function facts(p) {
   const a = p.artists, s = p.songs;
-  const rareA = p.allArtistsCount === 2 && N ? `Out of ${N} people, they're the only two with all ${word(a)}.`
-    : p.allArtistsCount > 2 && N ? `Only ${p.allArtistsCount} of ${N} people have all ${word(a)}.` : '';
-  const rareS = p.allSongsCount === 2 && N ? `Out of ${N} people, they're the only two with all ${word(s)}.`
-    : p.allSongsCount > 2 && N ? `Only ${p.allSongsCount} of ${N} people have all ${word(s)}.` : '';
+  const rareA = p.allArtistsCount === 2 ? `They're the only two on tastebuds with all ${word(a)}.`
+    : p.allArtistsCount > 2 ? `Only ${p.allArtistsCount} people on tastebuds have all ${word(a)}.` : '';
+  const rareS = p.allSongsCount === 2 ? `They're the only two on tastebuds with all ${word(s)}.`
+    : p.allSongsCount > 2 ? `Only ${p.allSongsCount} people on tastebuds have all ${word(s)}.` : '';
   const lead = a >= 4 ? (a >= 5 ? 'the exact same top 5 artists' : `the same ${word(a)} top artists`)
     : `${word(s)} of the same top songs`;
   return { a, s, rareA, rareS, lead, songLead: s >= 3 ? `${word(s)} of the same top songs` : '' };
@@ -227,7 +227,7 @@ function receipt(p) {
   const rule = '-'.repeat(COLS);
   const ln = [
     ['TASTEBUDS', 'big'], [centre('WRAPPED SEASON 2026')], [centre(URL)], [rule],
-    [pad('ORDER #' + String(N || 732).padStart(4, '0'), date.toLocaleDateString('en-GB'))],
+    [pad('ORDER #' + String(1000 + ([...(p.a.handle + p.b.handle)].reduce((q, c) => q * 31 + c.charCodeAt(0) >>> 0, 7) % 9000)), date.toLocaleDateString('en-GB'))],
     [pad('CUSTOMER', clip(at(p.a), 23))], [pad('CUSTOMER', clip(at(p.b), 23))], [rule],
     [pad('QTY ITEM', 'STATUS')],
     ...p.shared.slice(0, 5).map((x) => [pad('1  ' + clip(x, 20), 'SHARED')]),
@@ -477,7 +477,7 @@ function movie(p) {
   const list = items(p);
   const gold = '#e8c26a';
   const laurel = (cx, flip) => { let s = ''; for (let i = 0; i < 7; i++) { const a = (-70 + i * 22) * Math.PI / 180, x = cx + (flip ? -1 : 1) * 84 * Math.cos(a), y = 425 + 84 * Math.sin(a); s += `<ellipse cx="${x}" cy="${y}" rx="15" ry="7" transform="rotate(${(flip ? 180 - (-70 + i * 22) : -70 + i * 22) + 90} ${x} ${y})" fill="${gold}"/>`; } return s; };
-  const credit = [`TASTEBUDS PICTURES PRESENTS ${at(p.a).toUpperCase()} ${at(p.b).toUpperCase()}`, `A FILM BY THE ALGORITHM · MUSIC BY ${list.join(' · ').toUpperCase()}`, `EDITED BY YOUR WRAPPED · CASTING BY ${N || 'SEVERAL HUNDRED'} STRANGERS · ${p.score}% MATCH`];
+  const credit = [`TASTEBUDS PICTURES PRESENTS ${at(p.a).toUpperCase()} ${at(p.b).toUpperCase()}`, `A FILM BY THE ALGORITHM · MUSIC BY ${list.join(' · ').toUpperCase()}`, `EDITED BY YOUR WRAPPED · CASTING BY HUNDREDS OF STRANGERS · ${p.score}% MATCH`];
   return svg(`
     <defs>
       <radialGradient id="spotA" cx="0.36" cy="0.45" r="0.35"><stop offset="0" stop-color="#ff7a59" stop-opacity="0.9"/><stop offset="1" stop-color="#ff7a59" stop-opacity="0"/></radialGradient>
@@ -685,7 +685,7 @@ function posts(p) {
   const out = {
     tabloid: [`${xa} ${xb} kiss already. ${f.lead} 😭`, `BREAKING: ${xa} and ${xb} have ${f.lead}. we need a statement`],
     certificate: [`by the power vested in me by your Wrapped, I now pronounce ${xa} and ${xb} tastebuds 💍`, `${xa} ${xb} it's official. ${list}. you may now share aux`],
-    venn: [`${xa} ${xb} this is not a venn diagram this is one circle`, rare ? `${rare.replace('they\'re', 'and it\'s')} ${xa} ${xb}` : `${xa} ${xb} ${p.score}% match. explain yourselves`],
+    venn: [`${xa} ${xb} this is not a venn diagram this is one circle`, rare ? `${xa} ${xb} ${rare.toLowerCase()}` : `${xa} ${xb} ${p.score}% match. explain yourselves`],
     receipt: [`receipts don't lie ${xa} ${xb} 🧾`, `${xa} ${xb} ${f.lead}. the receipt is right there`],
     dna: [`${xa} ${xb} the results are in. you are musically the same person 🧬`, `ran the test. ${p.score}%. ${xa} ${xb} are you sure you're not the same account`],
     cassette: [`${xa} ${xb} ${f.songLead || f.lead}. someone make the joint playlist`, `two strangers, one mixtape. ${xa} ${xb} 📼`],
@@ -705,7 +705,7 @@ function posts(p) {
 // ----------------------------------------------------------------- render
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
-  const md = ['# Clout cards', '', `From stats at ${data.generatedAt || 'unknown time'} · ${N} people in the pool.`, '',
+  const md = ['# Clout cards', '', `From stats at ${data.generatedAt || 'unknown time'}.`, '',
     'Each folder has the cards for one pair; pick one design per post. Handles marked (on IG) can’t be tagged on X.', ''];
   let n = 0;
   for (const [i, p] of pairs.entries()) {
