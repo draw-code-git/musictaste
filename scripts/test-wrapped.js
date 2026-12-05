@@ -125,7 +125,18 @@ t('a real artist made of digits still counts among others', () => {
   const r = read('My Year in Music. Top artists: 311, Drake, SZA, 50 Cent, Doja Cat. Top songs: A, B, C, D, E. Minutes listened: 1,000. Top genre: Pop.');
   assert.strictEqual(r.artists.length, 5);
 });
-const { hasArtists } = require('../lib/names');
+t('a slide of labelled phrases after a figure is not artists ("Love Triangle")', () => {
+  const r = read('My 2026. Listening age: 44. Your music character: Love Triangle. Your vibe: An underground platform at midnight. Minutes listened: 52,113.');
+  assert.deepStrictEqual(r.artists, []);
+  const r2 = read('Мой 2026. Возраст прослушивания: 44. Персонаж: Love Triangle. Вайб: An underground platform at midnight. Минут: 52 113.');
+  assert.deepStrictEqual(r2.artists, []);
+});
+const { hasArtists, readable } = require('../lib/names');
+t('a link row with one or two "artists" counts as unread; typed and YouTube rows do not', () => {
+  assert.strictEqual(readable({ artists: '["Love Triangle"]', wrapped_url: 'https://www.spotify.com/wrapped-share/x', source: 'spotify' }), false);
+  assert.strictEqual(readable({ artists: '["A","B","C","D","E"]', wrapped_url: 'https://www.spotify.com/wrapped-share/x', source: 'spotify' }), true);
+  assert.strictEqual(readable({ artists: '["A","B"]', wrapped_url: '', source: 'ytmusic' }), true);
+});
 t('a stored ["44"] counts as unread', () => {
   assert.strictEqual(hasArtists('["44"]'), false);
   assert.strictEqual(hasArtists('["37", "12"]'), false);

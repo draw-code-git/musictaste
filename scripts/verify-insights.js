@@ -5,7 +5,7 @@ process.env.DB_PATH = process.env.DB_PATH || require('path').join(__dirname, '..
 const { getDb } = require('../lib/db');
 const { buildPool, key, norm } = require('../lib/score');
 const { computeInsights } = require('../lib/insights');
-const { hasArtists } = require('../lib/names');
+const { readable } = require('../lib/names');
 
 let fails = 0, checks = 0;
 const eq = (name, a, b) => {
@@ -25,7 +25,7 @@ const count = (arr, f) => { const m = new Map(); for (const x of arr) for (const
 
   // ---- totals
   const raw = (r) => { try { const a = JSON.parse(r.artists || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
-  const empty = rows.filter((r) => !hasArtists(r.artists)).length;
+  const empty = rows.filter((r) => !readable(r)).length;
   eq('entries', ins.totals.entries, rows.length);
   eq('matchable', ins.totals.matchable, n);
   eq('entries = matchable + folded + notIn', rows.length, n + pool.folded.length + ins.notIn.length);

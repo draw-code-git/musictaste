@@ -109,7 +109,8 @@ function parseWrappedShare(html) {
   if (mins) out.minutes = Number(mins.replace(/,/g, ''));
 
   out.genre = pick(/Top genre:\s*(.+?)\.?\s*$/i, alt);
-  if (onlyNumbers(out.artists)) out.artists = [];
+  // Wrapped lists five; one or two "artists" is another slide's words.
+  if (onlyNumbers(out.artists) || out.artists.length < 3) out.artists = [];
 
   // Not in English. Spotify writes this card in the sharer's own language —
   // "Top de artistas: … Top de canciones: … Minutos de reproducción: 66.403.
@@ -181,7 +182,7 @@ function parseByShape(alt, storyType) {
   if (storyType !== 'summary-share' && k < 2) return null;
 
   const artists = rejoinNames(splitNames(parts[0]));
-  if (!artists.length || artists.length > 10 || onlyNumbers(artists)) return null;
+  if (artists.length < 3 || artists.length > 10 || onlyNumbers(artists)) return null;
   const songs = k >= 2 ? splitNames(parts[1]) : (parts.length > 1 && k !== 1 ? splitNames(parts[1]) : []);
   // Off the summary card, only the full summary layout counts: two lists of
   // at least three, then the number. Anything less is some other card.
